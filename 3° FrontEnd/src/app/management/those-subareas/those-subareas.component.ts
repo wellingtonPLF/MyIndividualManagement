@@ -13,6 +13,7 @@ import { Observable, Subscription } from 'rxjs';
 import { Store } from '@ngrx/store';
 import { RegistryStore } from 'src/app/shared/ngRx/registryStore';
 import { DataService } from 'src/app/shared/service/data.service';
+import { trackByEntity } from 'src/app/shared/utils/track-by';
 
 @Component({
   selector: 'app-those-subareas',
@@ -31,6 +32,9 @@ export class ThoseSubareasComponent implements OnInit {
   templateName!: String;
   selectedSubarea!: Subarea;
   subareaSubscription!: Subscription;
+  private subareaRequest?: Subscription;
+  private templateRequest?: Subscription;
+  readonly trackByEntity = trackByEntity;
 
   @Output() subareaEmitter = new EventEmitter<Subarea>();
 
@@ -48,22 +52,24 @@ export class ThoseSubareasComponent implements OnInit {
           this.janela = {...it.parent};
           if (it.list.length != 0) {
             this.index = it.position
-            this.janelaService.pesquisarPorId(it.parent.idjanela).subscribe({
-              next: result => {
-                this.subareas = OrdemDependency.ordenar(result.subareas);
-                this.subarea = this.subareas[0];
-                this.subareaEmitter.emit(this.subareas[0]);
-                this.store.dispatch({type: 'ocupation', payload: { list: [...this.subareas[it.position].ocupacoes], parent: this.subareas[it.position] }})
-              },
-              error: (_) => {
-                this.subareas = OrdemDependency.ordenar([...it.list]);
-                this.subarea = this.subareas[0];
-                this.subareaEmitter.emit(this.subareas[0]);
-                this.store.dispatch({type: 'ocupation', payload: { list: [...this.subareas[it.position].ocupacoes], parent: this.subareas[it.position] }})
-                this.selectedSubarea = this.subarea
-              }
-            })
-            this.janelaService.pesquisarTemplateByIdJanela(this.janela.idjanela).subscribe({
+            // Cancel in-flight requests so a slow, older response cannot overwrite a newer selection.
+            this.subareaRequest?.unsubscribe();
+            if (it.fresh) {
+              // The workspace has just loaded the whole activity tree: no need to GET the window again.
+              this.applySubareas(OrdemDependency.ordenar([...it.list]), it.position, true);
+            }
+            else {
+              this.subareaRequest = this.janelaService.pesquisarPorId(it.parent.idjanela).subscribe({
+                next: result => {
+                  this.applySubareas(OrdemDependency.ordenar(result.subareas), it.position, true);
+                },
+                error: (_) => {
+                  this.applySubareas(OrdemDependency.ordenar([...it.list]), it.position);
+                }
+              })
+            }
+            this.templateRequest?.unsubscribe();
+            this.templateRequest = this.janelaService.pesquisarTemplateByIdJanela(this.janela.idjanela).subscribe({
               next: result => {
                 if(result != null){
                   this.templateName = result.nome;
@@ -75,17 +81,43 @@ export class ThoseSubareasComponent implements OnInit {
             })
           }
         }
-        if (this.index != it.position) {
-          this.store.dispatch({type: 'ocupation', payload: { list: [...this.subareas[it.position].ocupacoes], parent: this.subareas[it.position] }})
+        else if (this.subareas && this.index != it.position && this.subareas[it.position]) {
+          // Another subarea was selected: show it and start from its first occupation.
+          this.selectSubarea(it.position);
+          this.store.dispatch({type: 'ocupation', payload: { position: 0, list: [...this.subareas[it.position].ocupacoes], parent: this.subareas[it.position] }})
         }
       }
     )
+  }
+
+  private applySubareas(subareas: Array<Subarea>, position: number, fresh: boolean = false): void {
+    this.subareas = subareas;
+    if (this.subareas.length == 0) {
+      return;
+    }
+    const safePosition = (position != undefined && position < this.subareas.length) ? position : 0;
+    if (safePosition != position) {
+      this.index = safePosition;
+      this.store.dispatch({type: 'subarea', payload: { list: [...this.subareas], position: safePosition, local: true }})
+    }
+    // Before, the first subarea was always emitted, so the workspace rendered the style
+    // (nominal / geral / list) of subarea 0 while showing the occupations of another one.
+    this.selectSubarea(safePosition);
+    this.store.dispatch({type: 'ocupation', payload: { list: [...this.subareas[safePosition].ocupacoes], parent: this.subareas[safePosition], fresh }})
+  }
+
+  private selectSubarea(position: number): void {
+    this.subarea = this.subareas[position];
+    this.selectedSubarea = this.subarea;
+    this.subareaEmitter.emit(this.subarea);
   }
 
   ngOnDestroy(): void {
     if (this.subareaSubscription) {
       this.subareaSubscription.unsubscribe();
     }
+    this.subareaRequest?.unsubscribe();
+    this.templateRequest?.unsubscribe();
   }
 
 
@@ -156,6 +188,10 @@ export class ThoseSubareasComponent implements OnInit {
             this.subareaEmitter.emit(this.subareas[value - 1]);
             this.index = value - 1;
           }
+          else if (value < this.index) {
+            // The selected subarea moves one position up after the removal.
+            this.index -= 1;
+          }
 
           this.subareaService.remover(this.subareas[value].idsubarea).subscribe(
             {
@@ -165,7 +201,7 @@ export class ThoseSubareasComponent implements OnInit {
             },
             error: async _ => {
               this.subareas.splice(value, 1)
-              await this.registry.dispatcher('subarea', [...this.subareas]);
+              await this.registry.dispatcher('subarea', [...this.subareas], this.index);
             }
           })
         }

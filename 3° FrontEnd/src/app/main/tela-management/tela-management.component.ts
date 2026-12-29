@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, HostListener, OnDestroy, OnInit} from '@angular/core';
 import {SessionStorageService} from "../../shared/service/session-storage.service";
 import {LocalStorageService} from "../../shared/service/local-storage.service";
 import {Usuario} from "../../shared/model/usuario";
@@ -16,7 +16,7 @@ import { INITIAL_RX_USER_STATE } from 'src/app/shared/ngRx/state/user.rx_state';
   templateUrl: './tela-management.component.html',
   styleUrls: ['./tela-management.component.scss']
 })
-export class TelaManagementComponent implements OnInit{
+export class TelaManagementComponent implements OnInit, OnDestroy {
   //Must Be instanced
   userSubscription!: Subscription;
   user$!: Observable<any>;
@@ -42,23 +42,30 @@ export class TelaManagementComponent implements OnInit{
     if (window.innerWidth < 640) {
       this.hide = true
       this.fshare.sendClickEvent(this.hide);
+      // Keep the store in sync, components created later read the side state from it.
+      this.store.dispatch({type: 'hideLeftSide', payload: this.hide})
     }
-
-    window.addEventListener('resize', () => {
-      this.windowBool = window.innerWidth > 642
-      if (window.innerWidth < 645 && this.hide == false) {
-        this.hide = true;
-        this.fshare.sendClickEvent(this.hide);
-      }
-    });
 
     this.userSubscription = this.user$.subscribe(
       it => {
         this.usuario = {...it}
-        this.isLoggedIn = true;
+        // The initial (placeholder) user has id 0: that is the offline "Experience" mode.
+        this.isLoggedIn = !!it?.idusuario;
         this.store.dispatch({type: 'activity', payload: { position: 0, list: this.usuario.atividades } })
       }
     )
+  }
+
+  // HostListener is removed automatically when the component is destroyed; the previous
+  // window.addEventListener was never removed and piled up on every visit to this screen.
+  @HostListener('window:resize')
+  onResize(): void {
+    this.windowBool = window.innerWidth > 642
+    if (window.innerWidth < 645 && this.hide == false) {
+      this.hide = true;
+      this.fshare.sendClickEvent(this.hide);
+      this.store.dispatch({type: 'hideLeftSide', payload: this.hide})
+    }
   }
 
   ngDoCheck(): void {

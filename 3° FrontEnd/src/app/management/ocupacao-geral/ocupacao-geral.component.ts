@@ -1,4 +1,4 @@
-import {Component, ElementRef, Input, OnInit, ViewChild} from '@angular/core';
+import {Component, ElementRef, HostListener, Input, OnDestroy, OnInit, ViewChild} from '@angular/core';
 import {Subarea} from "../../shared/model/subarea";
 import {Ocupacao} from "../../shared/model/ocupacao";
 import {OcupacaoService} from "../../shared/service/ocupacao.service";
@@ -11,7 +11,8 @@ import {MatDialog} from "@angular/material/dialog";
 import { FuncShareService } from 'src/app/shared/utils/func-share.service';
 import { ScreenWidthSize } from 'src/app/shared/enum/screenWidthSize';
 import { Store } from '@ngrx/store';
-import { Observable, Subscription } from 'rxjs';
+import { Observable, Subject, Subscription, takeUntil } from 'rxjs';
+import { trackByEntity } from 'src/app/shared/utils/track-by';
 import { RegistryStore } from 'src/app/shared/ngRx/registryStore';
 import { DataService } from 'src/app/shared/service/data.service';
 
@@ -20,7 +21,7 @@ import { DataService } from 'src/app/shared/service/data.service';
   templateUrl: './ocupacao-geral.component.html',
   styleUrls: ['./ocupacao-geral.component.scss']
 })
-export class OcupacaoGeralComponent implements OnInit {
+export class OcupacaoGeralComponent implements OnInit, OnDestroy {
   show: number | undefined = 0;
   subarea!: Subarea
   
@@ -28,6 +29,9 @@ export class OcupacaoGeralComponent implements OnInit {
   ocupation$!:Observable<any>;
   ocupations_limit: number = 7;
   ocupationSubscription!: Subscription;
+  private ocupationRequest?: Subscription;
+  private destroy$ = new Subject<void>();
+  readonly trackByEntity = trackByEntity;
 
   logicExecuted = false;
   leftSide = false;
@@ -43,7 +47,7 @@ export class OcupacaoGeralComponent implements OnInit {
       private dataService: DataService, private store: Store<any>) {
     this.ocupation$ = this.store.select('ocupationReducer');
     this.variable$ = this.store.select('leftSideReducer');
-    this.fshare.getClickEvent().subscribe(
+    this.fshare.getClickEvent().pipe(takeUntil(this.destroy$)).subscribe(
       it => {
         this.leftSide = it
         if (window.innerWidth < 582) {
@@ -64,7 +68,7 @@ export class OcupacaoGeralComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.variable$.subscribe(
+    this.variable$.pipe(takeUntil(this.destroy$)).subscribe(
       it => {
         this.leftSide = it
       }
@@ -72,9 +76,6 @@ export class OcupacaoGeralComponent implements OnInit {
     if (window.innerWidth < 582) {
       this.leftSide = true
     }
-    window.addEventListener('resize', () => {
-      this.calcQntItens(this.leftSide)
-    });
     // ------------------------------------------------------------------------------------------------------------
 
     this.ocupationSubscription = this.ocupation$.subscribe(
@@ -82,26 +83,54 @@ export class OcupacaoGeralComponent implements OnInit {
         if (!it.local) {
           this.subarea = {...it.parent};
           if (it.list.length != 0) {
-            this.subareaService.pesquisarPorId(it.parent.idsubarea).subscribe({
-              next: result => {
-                this.ocupacoes = OrdemDependency.ordenar(result.ocupacoes);
-                this.store.dispatch({type: 'class', payload: { list: [...this.ocupacoes[it.position].classes], parent: this.ocupacoes[it.position] }})
-              },
-              error: (_) => {
-                this.ocupacoes = [...OrdemDependency.ordenar([...it.list])];
-                this.store.dispatch({type: 'class', payload: { list: [...this.ocupacoes[it.position].classes], parent: this.ocupacoes[it.position] }})
-              }
-            })
+            // Cancel the previous request so an older response cannot overwrite a newer subarea.
+            this.ocupationRequest?.unsubscribe();
+            if (it.fresh) {
+              // Already loaded from the server by the level above: skip the extra GET.
+              this.applyOcupations(OrdemDependency.ordenar([...it.list]), it.position);
+            }
+            else {
+              this.ocupationRequest = this.subareaService.pesquisarPorId(it.parent.idsubarea).subscribe({
+                next: result => {
+                  this.applyOcupations(OrdemDependency.ordenar(result.ocupacoes), it.position);
+                },
+                error: (_) => {
+                  this.applyOcupations(OrdemDependency.ordenar([...it.list]), it.position);
+                }
+              })
+            }
           }
         }
       }
     )
   }
 
+  private applyOcupations(ocupacoes: Array<Ocupacao>, position: number): void {
+    this.ocupacoes = ocupacoes;
+    if (this.ocupacoes.length == 0) {
+      return;
+    }
+    // The stored position may belong to the previous subarea, which could have more occupations.
+    const safePosition = (position != undefined && position < this.ocupacoes.length) ? position : 0;
+    if (safePosition != position) {
+      this.store.dispatch({type: 'ocupation', payload: { list: [...this.ocupacoes], position: safePosition, local: true }})
+    }
+    this.store.dispatch({type: 'class', payload: { list: [...this.ocupacoes[safePosition].classes], parent: this.ocupacoes[safePosition] }})
+  }
+
+  @HostListener('window:resize')
+  onResize(): void {
+    this.calcQntItens(this.leftSide)
+  }
+
   ngOnDestroy(): void {
     if (this.ocupationSubscription) {
       this.ocupationSubscription.unsubscribe();
     }
+    this.ocupationRequest?.unsubscribe();
+    clearTimeout(this.timeout);
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   addOcupacao(): void{

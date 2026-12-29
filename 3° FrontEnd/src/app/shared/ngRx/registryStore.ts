@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Store } from '@ngrx/store';
-import { Observable } from 'rxjs';
+import { Observable, firstValueFrom } from 'rxjs';
 import { ObjStructure } from '../types/general';
 import { SelectionType } from '../types/ngRx';
 
@@ -59,13 +59,9 @@ export class RegistryStore {
     }
 
     async getInfo(reducer: Observable<any>): Promise<any> {
-      return new Promise((resolve, _) => {
-        reducer.subscribe(
-          it => {
-            resolve(it);
-          }
-        );
-      });
+      // Read the current value only once. Subscribing without unsubscribing (as before) leaked
+      // four store subscriptions on every dispatcher() call.
+      return firstValueFrom(reducer);
     }
 
     safeStringify (obj: any) {

@@ -1,4 +1,4 @@
-import {Component, EventEmitter, Inject, OnInit, Output} from '@angular/core';
+import {Component, EventEmitter, Inject, OnDestroy, OnInit, Output} from '@angular/core';
 import {TaskService} from "../../shared/service/task.service";
 import {MAT_DIALOG_DATA, MatDialog} from "@angular/material/dialog";
 import {Task} from "../../shared/model/task";
@@ -13,7 +13,7 @@ import { TaskFactory } from 'src/app/shared/factoryDirectory/taskFactory';
   templateUrl: './task-dialog.component.html',
   styleUrls: ['./task-dialog.component.scss']
 })
-export class TaskDialogComponent implements OnInit {
+export class TaskDialogComponent implements OnInit, OnDestroy {
   timeout: any = null;
   task!: Casual;
   disable: number = 0
@@ -38,13 +38,22 @@ export class TaskDialogComponent implements OnInit {
       },
         error: _ => {
           this.task = {...task}
+          // The store is deep-copied with JSON (RegistryStore.dispatcher), so `data` arrives here
+          // as a string, and calling toISOString() on it crashed the dialog.
           if(task.data != null){
-            this.tempo = task.data.toISOString().slice(0,10);
+            const date = new Date(task.data);
+            if (!isNaN(date.getTime())) {
+              this.tempo = date.toISOString().slice(0,10);
+            }
           }
           this.etiqueta = this.checkEtiqueta(task.etiqueta);
         }
       }
     )
+  }
+
+  ngOnDestroy(): void {
+    clearTimeout(this.timeout);
   }
 
   saveEdit(event: any) {

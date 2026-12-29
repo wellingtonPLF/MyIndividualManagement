@@ -12,6 +12,7 @@ import { DataService } from 'src/app/shared/service/data.service';
 import { Store } from '@ngrx/store';
 import { RegistryStore } from 'src/app/shared/ngRx/registryStore';
 import { Observable, Subscription } from 'rxjs';
+import { trackByEntity } from 'src/app/shared/utils/track-by';
 
 @Component({
   selector: 'app-atividade',
@@ -27,6 +28,7 @@ export class AtividadeComponent implements OnInit {
   activity$!: Observable<any>;
   activity_limit: number = 10;
   atividadeSubscription!: Subscription;
+  readonly trackByEntity = trackByEntity;
 
   constructor(private dataService: DataService, private templateService: TemplateService, private store: Store<any>,
     private atividadeService: AtividadeService, public dialog: MatDialog) {
@@ -42,19 +44,24 @@ export class AtividadeComponent implements OnInit {
           selectedChild = it.elementRemoved.value == "window" ? it.elementRemoved.position : undefined
         }
         this.atividades = OrdemDependency.ordenar([...it.list])
-        this.index = it.position;
-        this.store.dispatch({type: 'window', payload: { position: selectedChild, elementRemoved: selectedChild ? undefined: it.elementRemoved, list: [...this.atividades[it.position].janelas], parent: this.atividades[it.position]}})
-        if (this.index != it.position) {
-          this.index = it.position;
-          this.store.dispatch({type: 'window', payload: { list: [...this.atividades[it.position].janelas], parent: this.atividades[it.position], position: 0 }})
+        if (this.atividades.length == 0) {
+          return;
         }
+        const position = (it.position != undefined && it.position < this.atividades.length) ? it.position : 0;
+        // When the selected activity changes, the window selected in the previous one is meaningless
+        // (and may not even exist in the new one), so start from its first window.
+        const activityChanged = this.index != position;
+        this.index = position;
+        const windowPosition = selectedChild != undefined ? selectedChild : (activityChanged ? 0 : undefined);
+        this.store.dispatch({type: 'window', payload: { position: windowPosition, elementRemoved: selectedChild != undefined ? undefined: it.elementRemoved, list: [...this.atividades[position].janelas], parent: this.atividades[position]}})
       }
     )
   }
 
   ngOnDestroy(): void {
-    const fullURL = window.location.pathname;
-    if (this.atividadeSubscription && fullURL == '/') {
+    // Always release the store subscription; keeping it alive after leaving the screen made
+    // every new instance add one more listener that dispatched 'window' again.
+    if (this.atividadeSubscription) {
       this.atividadeSubscription.unsubscribe();
     }
   }
@@ -124,6 +131,10 @@ export class AtividadeComponent implements OnInit {
           if (this.index == index){
             this.index = index - 1;
           }
+          else if (index < this.index) {
+            // The selected activity moves one position up after the removal.
+            this.index -= 1;
+          }
           this.atividadeService.remover(this.atividades[index].idatividade).subscribe(
             {
               next: _ => {
@@ -132,6 +143,7 @@ export class AtividadeComponent implements OnInit {
               },
               error: _ => { 
                 this.atividades.splice(index, 1)
+                this.store.dispatch({type: 'activity', payload: { position: this.index, list: [...this.atividades] }})
               }
             }
           )

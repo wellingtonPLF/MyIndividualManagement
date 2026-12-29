@@ -1,4 +1,4 @@
-import {Component, ElementRef, Input, OnInit, ViewChild} from '@angular/core';
+import {Component, ElementRef, Input, OnDestroy, OnInit, ViewChild} from '@angular/core';
 import {Subarea} from "../../shared/model/subarea";
 import {Ocupacao} from "../../shared/model/ocupacao";
 import {OcupacaoService} from "../../shared/service/ocupacao.service";
@@ -13,7 +13,8 @@ import {SessionStorageService} from "../../shared/service/session-storage.servic
 import {LocalStorageService} from "../../shared/service/local-storage.service";
 import {CasualService} from "../../shared/service/casual.service";
 import {ProjetoService} from "../../shared/service/projeto.service";
-import {Observable, Subscription, forkJoin} from "rxjs";
+import {Observable, Subject, Subscription, EMPTY, catchError, combineLatest, distinctUntilChanged, startWith, filter, forkJoin, map, merge, switchMap, takeUntil} from "rxjs";
+import { trackByEntity } from 'src/app/shared/utils/track-by';
 import {Casual} from "../../shared/model/casual";
 import { ScreenWidthSize } from 'src/app/shared/enum/screenWidthSize';
 import { FuncShareService } from 'src/app/shared/utils/func-share.service';
@@ -24,7 +25,7 @@ import { Store } from '@ngrx/store';
   templateUrl: './ocupacao-list.component.html',
   styleUrls: ['./ocupacao-list.component.scss']
 })
-export class OcupacaoListComponent implements OnInit {
+export class OcupacaoListComponent implements OnInit, OnDestroy {
   show: number | undefined = 0;
   @Input() subarea!: Subarea;
   ocupacoes!: Array<Ocupacao>;
@@ -38,6 +39,11 @@ export class OcupacaoListComponent implements OnInit {
   variable$!: Observable<any>;
   user$!: Observable<any>;
   userSubscription!: Subscription;
+  private subareaRequest?: Subscription;
+  private destroy$ = new Subject<void>();
+  private reload$ = new Subject<void>();
+  private dailyResetFor?: number;
+  readonly trackByEntity = trackByEntity;
 
   @ViewChild('myDiv', { static: false }) myDiv!: ElementRef;
 
@@ -50,7 +56,7 @@ export class OcupacaoListComponent implements OnInit {
     
     this.user$ = this.store.select('userReducer');
     this.variable$ = this.store.select('leftSideReducer');
-    this.fshare.getClickEvent().subscribe(
+    this.fshare.getClickEvent().pipe(takeUntil(this.destroy$)).subscribe(
       it => {
         this.leftSide = it
         if (window.innerWidth < 582) {
@@ -71,81 +77,98 @@ export class OcupacaoListComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.userSubscription = this.user$.subscribe(
-      it => {
-        const usuarioID = it.idusuario
-        this.casualService.getRequestCasualTask(usuarioID).subscribe(
-          it => {
-            this.projetoService.getRequestProjectTask(usuarioID).subscribe(
-              result => {
-                this.lista[0] = it.concat(result);
-              }
-            )
+    // Only reload when the logged user actually changes (and ignore the placeholder user with id 0);
+    // before, every emission of the user state fired a new batch of ~8 nested requests.
+    const usuarioID$ = this.user$.pipe(
+      map(user => user?.idusuario),
+      filter(usuarioID => !!usuarioID),
+      distinctUntilChanged()
+    );
+    // reload$ fires when a task is saved / removed in one of the carousels: the task may now
+    // belong to another list (e.g. it got a date, or was marked as done), so all lists are rebuilt.
+    this.userSubscription = combineLatest([usuarioID$, this.reload$.pipe(startWith(undefined))]).pipe(
+      switchMap(([usuarioID]) => {
+        const casual$ = forkJoin([
+          this.casualService.getRequestCasualTask(usuarioID),
+          this.projetoService.getRequestProjectTask(usuarioID)
+        ]).pipe(map(([casual, projeto]) => ({ key: 0, value: casual.concat(projeto) })));
+
+        const late$ = forkJoin([
+          this.casualService.getIfDiariasPendente(),
+          this.casualService.getRequestLate(usuarioID),
+          this.projetoService.getRequestLate(usuarioID)
+        ]).pipe(map(([pendentes, casualLate, projetoLate]) => {
+          // Resetting overdue daily tasks is a one-off per user, not something to redo on every reload.
+          if (this.dailyResetFor != usuarioID) {
+            this.dailyResetFor = usuarioID;
+            this.resetDailyTasks(pendentes);
           }
-        )
-        //===========================================================================
-    
-        this.casualService.getIfDiariasPendente().subscribe(
-          response => {
-            this.casualService.getRequestLate(usuarioID).subscribe(
-              it => {
-                for (let i of it){
-                  for(let j of response){
-                    if (i.idtask == j.idtask){
-                      it.splice(it.indexOf(i), 1)
-                    }
-                  }
-                }
-                this.projetoService.getRequestLate(usuarioID).subscribe(
-                  result => {
-                    this.lista[1] = it.concat(result);
-                  }
-                )
-              }
-            )
-    
-            for (let i of response){
-              this.casualService.pesquisarClassePorIdTask(i.idtask).subscribe(
-                classe => {
-                  this.casualService.pesquisarPorId(i.idtask).subscribe(
-                    casualTask => {
-                      casualTask.classe = classe;
-                      casualTask.data = new Date('');
-                      casualTask.etiqueta = 'undone';
-                      this.casualService.atualizar(casualTask).subscribe(
-                        atualizado => {}
-                      )
-                    }
-                  )
-                }
-              )
-            }
-          }
-        )
-        //===========================================================================
-    
-        this.casualService.getRequestUndefined(usuarioID).subscribe(
-          it => {
-            this.projetoService.getRequestUndefined(usuarioID).subscribe(
-              result => {
-                this.lista[2] = it.concat(result);
-              }
-            )
-          }
-        )
-      }
-    )
+          // Filter instead of splicing inside for...of, which skipped the element after each removal.
+          const pendentesIds = new Set(pendentes.map(task => task.idtask));
+          const late = casualLate.filter(task => !pendentesIds.has(task.idtask));
+          return { key: 1, value: late.concat(projetoLate) };
+        }));
+
+        const undefined$ = forkJoin([
+          this.casualService.getRequestUndefined(usuarioID),
+          this.projetoService.getRequestUndefined(usuarioID)
+        ]).pipe(map(([casual, projeto]) => ({ key: 2, value: casual.concat(projeto) })));
+
+        // A failing group must not prevent the other lists from rendering.
+        return merge(
+          casual$.pipe(catchError(() => EMPTY)),
+          late$.pipe(catchError(() => EMPTY)),
+          undefined$.pipe(catchError(() => EMPTY))
+        );
+      })
+    ).subscribe({
+      next: ({ key, value }) => {
+        const lista = [...this.lista];
+        lista[key] = value;
+        this.lista = lista;
+      },
+      error: _ => {}
+    });
+  }
+
+  reload(): void {
+    this.reload$.next();
+  }
+
+  private resetDailyTasks(pendentes: Array<any>): void {
+    for (const i of pendentes){
+      forkJoin([
+        this.casualService.pesquisarClassePorIdTask(i.idtask),
+        this.casualService.pesquisarPorId(i.idtask)
+      ]).pipe(
+        switchMap(([classe, casualTask]) => {
+          casualTask.classe = classe;
+          casualTask.data = new Date('');
+          casualTask.etiqueta = 'undone';
+          return this.casualService.atualizar(casualTask);
+        })
+      ).subscribe({ next: _ => {}, error: _ => {} });
+    }
   }
 
   ngOnDestroy(): void {
     if (this.userSubscription) {
       this.userSubscription.unsubscribe();
     }
+    this.subareaRequest?.unsubscribe();
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   ngOnChanges(): void{
     if(this.subarea != undefined){
-      this.subareaService.pesquisarPorId(this.subarea.idsubarea).subscribe(
+      this.subareaRequest?.unsubscribe();
+      // The subarea emitted by the workspace already carries its occupations (loaded with the window).
+      if (this.subarea.ocupacoes?.length) {
+        this.ocupacoes = OrdemDependency.ordenar(this.subarea.ocupacoes);
+        return;
+      }
+      this.subareaRequest = this.subareaService.pesquisarPorId(this.subarea.idsubarea).subscribe(
         it => {
           this.ocupacoes =  OrdemDependency.ordenar(it.ocupacoes);
         }
@@ -180,7 +203,4 @@ export class OcupacaoListComponent implements OnInit {
     }
   }
 
-  showme() {
-    console.log(this.lista)
-  }
 }

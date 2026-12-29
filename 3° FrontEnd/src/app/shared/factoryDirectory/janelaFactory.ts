@@ -9,8 +9,9 @@ export class JanelaFactory{
     janela.ordem = ordem;
     janela.template = template;
     janela.objectType = 'Janela';
+    // Build the window from the whole template: the i-th subarea is a copy of the i-th one.
     for (let i = 0; i< template.janela_c.subareas.length; i++){
-      janela.subareas.push(SubareaFactory.criarSubarea(template, i));
+      janela.subareas.push(SubareaFactory.criarSubarea(template, i, i));
     }
     return {...janela};
   }

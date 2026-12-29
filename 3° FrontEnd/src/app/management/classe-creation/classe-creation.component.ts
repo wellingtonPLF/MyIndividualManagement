@@ -1,4 +1,4 @@
-import {Component, EventEmitter, Inject, OnInit, Output} from '@angular/core';
+import {Component, EventEmitter, HostListener, Inject, OnDestroy, OnInit, Output} from '@angular/core';
 import {Location} from '@angular/common';
 import {Classe} from "../../shared/model/classe";
 import {ActivatedRoute, Router} from "@angular/router";
@@ -13,7 +13,7 @@ import {ClasseInfoComponent} from "../classe-info/classe-info.component";
   templateUrl: './classe-creation.component.html',
   styleUrls: ['./classe-creation.component.scss']
 })
-export class ClasseCreationComponent implements OnInit {
+export class ClasseCreationComponent implements OnInit, OnDestroy {
   classe!: Classe;
   timeout: any = null;
   disable: number = 0
@@ -35,10 +35,16 @@ export class ClasseCreationComponent implements OnInit {
         error: _ => {}
       }
     );
+  }
 
-    window.addEventListener('resize', () => {
-      this.calcQntItens()
-    });
+  // Removed automatically when the dialog closes (the old addEventListener leaked one per opening).
+  @HostListener('window:resize')
+  onResize(): void {
+    this.calcQntItens()
+  }
+
+  ngOnDestroy(): void {
+    clearTimeout(this.timeout);
   }
 
   saveEdit(event: any) {

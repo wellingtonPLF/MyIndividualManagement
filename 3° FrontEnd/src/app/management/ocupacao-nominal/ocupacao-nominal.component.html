@@ -1,4 +1,4 @@
-<div *ngFor="let ocupacao of ocupacoes; let i = index">
+<div *ngFor="let ocupacao of ocupacoes; let i = index; trackBy: trackByEntity">
   <div id="ocup">{{ocupacao.nome}}</div>
   <div class="ocupacao">
     <div style="display:flex;">

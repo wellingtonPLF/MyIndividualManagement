@@ -77,7 +77,9 @@ export const subareaReducer = (state = INITIAL_RX_SUBAREA_STATE, action: any) =>
             { ...result } : {...state, parent: result.parent, position: result.position, local: result.local}
             result = result.local != undefined? 
             { ...result } : { parent: result.parent, position: result.position, list: result.list, local: false }
-            return result
+            // `fresh`: the list was just loaded from the server by the level above, so the
+            // subscriber can use it instead of requesting the same data again.
+            return { ...result, fresh: !!action.payload.fresh }
         default:
             return state
     }
@@ -99,7 +101,9 @@ export const ocupationReducer = (state = INITIAL_RX_OCUPATION_STATE, action: any
             { ...result } : {...state, parent: result.parent, position: result.position, local: result.local}
             result = result.local != undefined? 
             { ...result } : { parent: result.parent, position: result.position, list: result.list, local: false }
-            return result
+            // `fresh`: the list was just loaded from the server by the level above, so the
+            // subscriber can use it instead of requesting the same data again.
+            return { ...result, fresh: !!action.payload.fresh }
         default:
             return state
     }

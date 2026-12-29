@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit} from '@angular/core';
 import {interval, Subscription} from "rxjs";
 
 @Component({
@@ -6,7 +6,7 @@ import {interval, Subscription} from "rxjs";
   templateUrl: './stopwatch.component.html',
   styleUrls: ['./stopwatch.component.scss']
 })
-export class StopwatchComponent implements OnInit{
+export class StopwatchComponent implements OnInit, OnDestroy{
   hours: string = '00';
   minutes: string = '00';
   seconds: string = '00';
@@ -22,6 +22,13 @@ export class StopwatchComponent implements OnInit{
   ngOnInit(): void {
   }
 
+  ngOnDestroy(): void {
+    // The component lives inside an *ngIf (screen width): without this the interval kept
+    // ticking and the alarm kept ringing after it was destroyed.
+    this.subscription?.unsubscribe();
+    this.audio?.pause();
+  }
+
   playTime(): void {
     if(this.tempoTotal == 0){
       this.tempoTotal = (parseInt(this.hours)* 60) * 60 + parseInt(this.minutes) * 60 + parseInt(this.seconds);
@@ -31,6 +38,8 @@ export class StopwatchComponent implements OnInit{
     }
     if (this.tempoTotal != 0){
       this.status = 'running'
+      // Never run two intervals at the same time.
+      this.subscription?.unsubscribe();
       this.subscription = interval(1000)
         .subscribe(x => { this.getTimeDifference(); });
     }
@@ -81,7 +90,7 @@ export class StopwatchComponent implements OnInit{
 
   unsubscribeImplementation(tipo: string): void{
     if(tipo == 'cancel'){
-      this.audio.pause();
+      this.audio?.pause();
       this.status = ''
     }
     else{

@@ -5,7 +5,7 @@ import {Atividade} from "../../shared/model/atividade";
 import {JanelaService} from "../../shared/service/janela.service";
 import {Janela} from "../../shared/model/janela";
 import {I_nome} from "../../shared/interfaces/I_nome";
-import {forkJoin} from "rxjs";
+import {forkJoin, of} from "rxjs";
 import {SubareaService} from "../../shared/service/subarea.service";
 import {Subarea} from "../../shared/model/subarea";
 
@@ -93,7 +93,9 @@ export class EditDialogComponent implements OnInit {
         const getTemplateObservable = this.janelaService.pesquisarTemplateByIdJanela(janela.idjanela);
         lista_template_by_janela.push(getTemplateObservable);
       }
-      forkJoin(lista_template_by_janela).subscribe(
+      // forkJoin([]) completes without emitting, so an activity without windows was never saved.
+      const templates$ = lista_template_by_janela.length != 0 ? forkJoin(lista_template_by_janela) : of([]);
+      templates$.subscribe(
         {
           next: response => {
             this.atividade.janelas.map(

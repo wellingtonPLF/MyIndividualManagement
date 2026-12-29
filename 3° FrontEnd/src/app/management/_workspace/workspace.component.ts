@@ -19,6 +19,7 @@ import { Observable, Subscription } from 'rxjs';
 import { DataService } from 'src/app/shared/service/data.service';
 import { RegistryStore } from 'src/app/shared/ngRx/registryStore';
 import { Subarea } from 'src/app/shared/model/subarea';
+import { trackByEntity } from 'src/app/shared/utils/track-by';
 
 @Component({
   selector: 'app-workspace',
@@ -33,6 +34,8 @@ export class WorkspaceComponent implements OnInit  {
   window$!: Observable<any>;
   windows_limit: number = 2;
   windowSubscription!: Subscription;
+  private activityRequest?: Subscription;
+  readonly trackByEntity = trackByEntity;
 
   window!: Janela;
   subarea!: Subarea;
@@ -62,31 +65,49 @@ export class WorkspaceComponent implements OnInit  {
           this.atividade = {...it.parent};
           if (it.list.length != 0) {
             this.index = it.position
-            this.atividadeService.pesquisarPorId(it.parent.idatividade).subscribe({
+            // Cancel the previous request: with fast clicks an older response could arrive last
+            // and overwrite the screen with the wrong activity.
+            this.activityRequest?.unsubscribe();
+            this.activityRequest = this.atividadeService.pesquisarPorId(it.parent.idatividade).subscribe({
               next: result => {
-                this.windows = OrdemDependency.ordenar(result.janelas);
-                this.window = this.windows[0];
-                this.store.dispatch({type: 'subarea', payload: { position: selectedChild, list: [...this.windows[it.position].subareas], parent: this.windows[it.position] }})
+                this.applyWindows(OrdemDependency.ordenar(result.janelas), it.position, selectedChild, true);
               },
               error: (_) => {
-                this.windows = OrdemDependency.ordenar([...it.list]);
-                this.window = this.windows[0];
-                this.store.dispatch({type: 'subarea', payload: { list: [...this.windows[it.position].subareas], parent: this.windows[it.position] }})
+                this.applyWindows(OrdemDependency.ordenar([...it.list]), it.position, selectedChild);
               }
             })
           }
         }
-        if (this.index != it.position) {
-          this.store.dispatch({type: 'subarea', payload: { list: [...this.windows[it.position].subareas], parent: this.windows[it.position] }})
+        else if (this.windows && this.index != it.position && this.windows[it.position]) {
+          // Another window was selected: its subareas start from the first one.
+          this.window = this.windows[it.position];
+          this.store.dispatch({type: 'subarea', payload: { position: 0, list: [...this.windows[it.position].subareas], parent: this.windows[it.position] }})
         }
       }
     )
+  }
+
+  private applyWindows(windows: Array<Janela>, position: number, selectedChild?: number, fresh: boolean = false): void {
+    this.windows = windows;
+    if (this.windows.length == 0) {
+      return;
+    }
+    const safePosition = (position != undefined && position < this.windows.length) ? position : 0;
+    if (safePosition != position) {
+      // The stored position points to a window that no longer exists: fix the store too,
+      // RegistryStore.dispatcher() reads it to know where to write.
+      this.index = safePosition;
+      this.store.dispatch({type: 'window', payload: { list: [...this.windows], position: safePosition, local: true }})
+    }
+    this.window = this.windows[safePosition];
+    this.store.dispatch({type: 'subarea', payload: { position: selectedChild, list: [...this.window.subareas], parent: this.window, fresh }})
   }
 
   ngOnDestroy(): void {
     if (this.windowSubscription) {
       this.windowSubscription.unsubscribe();
     }
+    this.activityRequest?.unsubscribe();
   }
 
   addJanela(): void{
@@ -172,6 +193,7 @@ export class WorkspaceComponent implements OnInit  {
   }
 
   enviarJanelas(index: number): void {
+    this.window = this.windows[index];
     this.store.dispatch({type: 'window', payload: { list: [...this.windows], position: index, local: true }})
     this.index = index;
   }

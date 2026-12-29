@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, HostListener, OnDestroy, OnInit} from '@angular/core';
 import {SessionStorageService} from "../../shared/service/session-storage.service";
 import {LocalStorageService} from "../../shared/service/local-storage.service";
 import {Usuario} from "../../shared/model/usuario";
@@ -14,7 +14,7 @@ import { ServerService } from 'src/app/shared/service/server/server.service';
   templateUrl: './tela-principal.component.html',
   styleUrls: ['./tela-principal.component.scss']
 })
-export class TelaPrincipalComponent implements OnInit {
+export class TelaPrincipalComponent implements OnInit, OnDestroy {
 
   
   widthScreen: boolean = window.innerWidth >= 500;
@@ -33,10 +33,6 @@ export class TelaPrincipalComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    window.addEventListener('resize', () => {
-      this.widthScreen = window.innerWidth >= 500
-    });
-
     this.serverService.getInfo().subscribe(
       {
         next: _ => {
@@ -59,6 +55,11 @@ export class TelaPrincipalComponent implements OnInit {
         }
       }
     )
+  }
+
+  @HostListener('window:resize')
+  onResize(): void {
+    this.widthScreen = window.innerWidth >= 500
   }
 
   ngOnDestroy(): void {

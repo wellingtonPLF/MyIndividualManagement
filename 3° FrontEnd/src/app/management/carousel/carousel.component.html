@@ -6,8 +6,8 @@
   <!--carousel body -->
   <div class="containerItens" *ngIf="lista != undefined">
     <!-- [Item] [Item] [Item] [Item] -->
-    <div class="displayWrap" *ngFor="let paginas of counter(pages); let i = index">
-      <div *ngFor="let range of counter(qntItens); let j = index"
+    <div class="displayWrap" *ngFor="let paginas of pagesArr; let i = index">
+      <div *ngFor="let range of itemsArr; let j = index"
            (click)="show((i * qntItens) + j)"
            [ngClass]="{'todayItem-border': borderDate(lista[(i * qntItens) + j]), 
             'containerItem-border': !borderDate(lista[(i * qntItens) + j]),
@@ -16,7 +16,7 @@
     </div>
     <!-- [Item] [Item] [ADD] [Null] -->
     <div class="displayWrap" *ngIf="(resto) != 0; else elseBlock">
-      <div *ngFor="let paginas of counter(resto); let i = index;"
+      <div *ngFor="let paginas of restoArr; let i = index;"
            (click)="show(multiplo() +i)"
            [ngClass]="{'todayItem-border': borderDate(lista[multiplo() + i]), 
             'containerItem-border': !borderDate(lista[multiplo() + i]),
@@ -26,7 +26,7 @@
       <div [ngClass]="{'containerItem-border': true, 'counteiner-item':  escolhido == pages, 
           'displayNone': escolhido != pages}"
            (click)="add()" class="plusplus" *ngIf="dificuldade != 'any'"> + </div>
-      <div *ngFor="let paginas of counter(qntItens - resto - showAdd);" style="border-style: dashed;"
+      <div *ngFor="let paginas of fillerArr;" style="border-style: dashed;"
            [ngClass]="{'containerItem-border': true, 'counteiner-item': escolhido == pages, 
            'displayNone': escolhido != pages}">
       </div>
@@ -37,7 +37,7 @@
         <div [ngClass]="{'containerItem-border': true, 'counteiner-item': escolhido == pages, 
             'displayNone': escolhido != pages}"
              (click)="add()" class="plusplus" *ngIf="dificuldade != 'any'"> + </div>
-        <div *ngFor="let paginas of counter(qntItens - resto - showAdd);" style="border-style: dashed;"
+        <div *ngFor="let paginas of fillerArr;" style="border-style: dashed;"
              [ngClass]="{'containerItem-border': true, 'counteiner-item': escolhido == pages, 
              'displayNone': escolhido != pages}">
         </div>

@@ -1,4 +1,4 @@
-import {Component, Input, OnInit, SimpleChanges} from '@angular/core';
+import {Component, EventEmitter, Input, OnInit, Output, SimpleChanges} from '@angular/core';
 import {Classe} from "../../shared/model/classe";
 import {Task} from "../../shared/model/task";
 import {ClasseService} from "../../shared/service/classe.service";
@@ -18,7 +18,7 @@ import {Casual} from "../../shared/model/casual";
 import {TaskProjectComponent} from "../task-project/task-project.component";
 import { RegistryStore } from 'src/app/shared/ngRx/registryStore';
 import { DataService } from 'src/app/shared/service/data.service';
-import { Observable } from 'rxjs';
+import { trackByEntity } from 'src/app/shared/utils/track-by';
 
 @Component({
   selector: 'app-carousel',
@@ -31,12 +31,24 @@ export class CarouselComponent implements OnInit {
   @Input() objeto!: any;
   @Input() dificuldade!: string;
   @Input() qntItens: number = 2;
+  // List mode (dificuldade 'any': "Minhas Tarefas", "Pendentes", "Indefinidos"): a task saved or
+  // removed here can enter or leave any of the lists, so the parent reloads them all.
+  @Output() changed = new EventEmitter<void>();
   //Usado para saber qual pagina está sendo exibida na lista
   escolhido!: number;
   pages!: number;
   resto!: number;
   //Usado quando o button add for removido
   showAdd: number = 1;
+
+  // Arrays used by the template's *ngFor. They are rebuilt only when the list changes; before,
+  // counter() allocated new arrays (and borderDate() new Dates) on every change detection.
+  pagesArr: Array<undefined> = [];
+  itemsArr: Array<undefined> = [];
+  restoArr: Array<undefined> = [];
+  fillerArr: Array<undefined> = [];
+  private today: string = '';
+  private objetoKey?: string;
 
   constructor(public classeService: ClasseService,
     private registry: RegistryStore, private dataService: DataService, 
@@ -47,16 +59,24 @@ export class CarouselComponent implements OnInit {
   ngOnInit(): void {}
 
   ngOnChanges(): void {
-    if (this.dificuldade == 'any'){
-      this.showAdd = 0;
+    // Reset it too: once set to 0 it used to stay 0 even after the difficulty changed.
+    this.showAdd = this.dificuldade == 'any' ? 0 : 1;
+    this.today = this.todayString();
+    // Keep the current page when the same entity is refreshed (it is re-fetched after every edit);
+    // go back to the first page only when a different entity is shown.
+    const key = this.objeto?.objectType ? `${trackByEntity(0, this.objeto)}:${this.dificuldade}:${this.subareaTipo}` : 'list';
+    if (key != this.objetoKey || this.escolhido == undefined) {
+      this.escolhido = 0;
+      this.objetoKey = key;
     }
-    this.escolhido = 0;  
     if(this.objeto != undefined){
       if(this.objeto.objectType == "Ocupacao"){
         this.lista = OrdemDependency.ordenar(this.objeto.classes);
       }
       else if(this.objeto.objectType == "Classe"){
-        if (this.subareaTipo == "Projeto") {
+        // The subarea type is 'projeto' (lower case); comparing with 'Projeto' always failed,
+        // so project subareas listed the casual tasks.
+        if (this.subareaTipo == "projeto") {
           const listaRef = this.refatorarLista(this.objeto.projeto);
           this.lista = OrdemDependency.ordenar(listaRef);
         }
@@ -69,20 +89,70 @@ export class CarouselComponent implements OnInit {
         this.lista = [...this.objeto]
       }      
       this.paginas()
-      this.resto = (this.lista.length ?? 0) - this.multiplo();
     }  
   }
 
-  refatorarLista(list: Array<Task>): Array<Task>{
-    let novaLista = new Array<Task>();
-    novaLista = list.filter( (item: Task) => item.dificuldade == this.dificuldade && item.etiqueta != 'success')
-    return novaLista;
+  refatorarLista(list: Array<Task> | undefined): Array<Task>{
+    return (list ?? []).filter( (item: Task) => item.dificuldade == this.dificuldade && item.etiqueta != 'success')
+  }
+
+  /**
+   * `lista` only holds the tasks of this carousel's difficulty that are not done yet, so it cannot be
+   * saved as the class' whole `casual` list (that dropped every other task from the store).
+   * This replaces / removes just the edited task inside the complete list.
+   */
+  private syncCasual(original: any, replacement?: any): Array<any> {
+    const casual = [...(this.objeto?.casual ?? [])];
+    const position = casual.indexOf(original);
+    if (position >= 0) {
+      if (replacement != undefined) {
+        casual.splice(position, 1, replacement);
+      }
+      else {
+        casual.splice(position, 1);
+      }
+    }
+    else if (replacement != undefined) {
+      casual.push(replacement);
+    }
+    return casual;
+  }
+
+  private isListMode(): boolean {
+    return this.dificuldade == 'any';
+  }
+
+  /**
+   * The server sends `data` as 'yyyy-MM-dd' (or null), the offline dialog sends a Date.
+   * The old `isNaN(result.data)` was true for every date string, so the date was erased locally
+   * after each save (and the "today" border disappeared).
+   */
+  private normalizeDate(data: any): any {
+    if (data == null || data === '') {
+      return undefined;
+    }
+    const date = data instanceof Date ? data : new Date(data);
+    if (isNaN(date.getTime())) {
+      return undefined;
+    }
+    return typeof data == 'string' ? data : date.toISOString().slice(0, 10);
+  }
+
+  private async saveCasual(casual: Array<any>): Promise<void> {
+    // In the late / undefined lists (dificuldade 'any') `objeto` is a plain array, not a class:
+    // writing it into the store replaced the selected occupation's classes with garbage.
+    if (this.objeto?.objectType != 'Classe') {
+      return;
+    }
+    const saveClass: Classe = {...this.objeto};
+    saveClass.casual = casual;
+    await this.registry.dispatcher('class', [saveClass]);
   }
 
   add(): void{
     if(this.objeto.objectType == 'Ocupacao'){
       let classe!: Classe;
-      const ordem = this.lista[this.lista.length - 1].ordem + 1;
+      const ordem = this.lista.length != 0 ? this.lista[this.lista.length - 1].ordem + 1 : 0;
 
       this.templateService.pesquisarPorId(1).subscribe(
         {
@@ -94,7 +164,6 @@ export class CarouselComponent implements OnInit {
           this.classeService.inserir(classe).subscribe(
             it => {
               this.lista.push(it)
-              this.resto = this.lista.length - this.multiplo();
               this.paginas()
               if(this.resto == 0){
                 this.right()
@@ -122,7 +191,6 @@ export class CarouselComponent implements OnInit {
               it => {
                 this.lista.push(it)
                 this.objeto.projeto.push(it)
-                this.resto = this.lista.length - this.multiplo();
                 this.paginas()
                 if(this.resto == 0){
                   this.right()
@@ -141,7 +209,6 @@ export class CarouselComponent implements OnInit {
               it => {
                 this.lista.push(it)
                 this.objeto.casual.push(it)
-                this.resto = this.lista.length - this.multiplo();
                 this.paginas()
                 if(this.resto == 0){
                   this.right()
@@ -161,10 +228,10 @@ export class CarouselComponent implements OnInit {
                 let task!: Casual;
                 const classe = it.janela_c.subareas[0].ocupacoes[0].classes[0]
                 task = TaskFactory.criarCasualTask(this.dificuldade, ordem, classe);
-                this.lista.push({...task});
-                const saveClass: Classe = {...this.objeto};
-                saveClass.casual = [...this.lista];
-                await this.registry.dispatcher('class', [saveClass]);
+                const newTask = {...task};
+                this.lista.push(newTask);
+                this.paginas()
+                await this.saveCasual([...(this.objeto.casual ?? []), newTask]);
               }
             )
           }
@@ -186,9 +253,13 @@ export class CarouselComponent implements OnInit {
 
       dialogRef.componentInstance.submitClicked.subscribe(
         result => {
-          if(result.etiqueta == 'success' || (result.data == null && this.dificuldade == 'any')){
+          result.data = this.normalizeDate(result.data);
+          if (this.isListMode()) {
+            this.lista.splice(index, 1, result)
+            this.changed.emit();
+          }
+          else if(result.etiqueta == 'success'){
             this.lista.splice(index, 1)
-            this.resto = this.lista.length - this.multiplo();
             this.paginas()
           }
           else{
@@ -201,8 +272,10 @@ export class CarouselComponent implements OnInit {
         it => {
           dialogRef.close()
           this.lista.splice(index, 1)
-          this.resto = this.lista.length - this.multiplo();
           this.paginas()
+          if (this.isListMode()) {
+            this.changed.emit();
+          }
         }
       )
     }
@@ -218,33 +291,39 @@ export class CarouselComponent implements OnInit {
 
       dialogRef.componentInstance.submitClicked.subscribe(
         async result => {
-          if(result.etiqueta == 'success' || (result.data == null && this.dificuldade == 'any')){
+          const original = this.lista[index];
+          result.data = this.normalizeDate(result.data);
+          if (this.isListMode()) {
+            // Before, any task without a date was dropped here (`data == null`), so saving an
+            // undated task (e.g. only changing its etiqueta) made it vanish from "Minhas Tarefas"
+            // and "Indefinidos" until the next reload. Keep it and let the parent re-evaluate.
+            this.lista.splice(index, 1, result)
+            this.changed.emit();
+            return;
+          }
+          // Done tasks are hidden in the class carousels (see refatorarLista).
+          if(result.etiqueta == 'success'){
             this.lista.splice(index, 1)
-            this.resto = this.lista.length - this.multiplo();
             this.paginas()
           }
           else{
-            if (isNaN(result.data)) {
-              result.data = undefined;
-            }
             this.lista.splice(index, 1, result)            
           }
-          const saveClass: Classe = {...this.objeto};
-          saveClass.casual = [...this.lista];
-          await this.registry.dispatcher('class', [saveClass]);
+          await this.saveCasual(this.syncCasual(original, result));
         }
       );
 
       dialogRef.componentInstance.removedClicked.subscribe(
         async _ => {
           dialogRef.close()
+          const original = this.lista[index];
           this.lista.splice(index, 1)
-          this.resto = this.lista.length - this.multiplo();
           this.paginas()
-
-          const saveClass: Classe = {...this.objeto};
-          saveClass.casual = [...this.lista];
-          await this.registry.dispatcher('class', [saveClass]);
+          if (this.isListMode()) {
+            this.changed.emit();
+            return;
+          }
+          await this.saveCasual(this.syncCasual(original));
         }
       )
     }
@@ -268,7 +347,6 @@ export class CarouselComponent implements OnInit {
       it => {
         dialogRef.close()
         this.lista.splice(index, 1)
-        this.resto = this.lista.length - this.multiplo();
         this.paginas()
       }
     )
@@ -276,7 +354,7 @@ export class CarouselComponent implements OnInit {
 
   // ---------------------------------------------------------------------------------------------------
 
-  borderDate(lista: any): boolean{
+  private todayString(): string {
     const today = new Date()
     const year = today.getFullYear()
     let month: String | number = today.getMonth() + 1
@@ -287,8 +365,11 @@ export class CarouselComponent implements OnInit {
     if(day < 10){
       day = `0${day}`
     }
-    const date = `${year}-${month}-${day}`
-    return date == lista.data
+    return `${year}-${month}-${day}`
+  }
+
+  borderDate(lista: any): boolean{
+    return lista != undefined && this.today == lista.data
   }
 
   left(): void{
@@ -298,16 +379,19 @@ export class CarouselComponent implements OnInit {
   }
 
   right(): void{
-    if(this.lista != undefined){
-      if(this.resto == 0 && this.dificuldade == 'any' && this.lista.length != 0){
-        if(this.escolhido != this.calc() - 1){
-          this.escolhido += 1;
-        }
-      }
-      else if(this.escolhido != this.calc()){
-        this.escolhido += 1;
-      }
+    if(this.lista != undefined && this.escolhido < this.maxPage()){
+      this.escolhido += 1;
     }
+  }
+
+  private maxPage(): number {
+    if (this.lista == undefined) {
+      return 0;
+    }
+    if (this.resto == 0 && this.dificuldade == 'any' && this.lista.length != 0) {
+      return this.calc() - 1;
+    }
+    return this.calc();
   }
 
   calc(): number{
@@ -319,6 +403,16 @@ export class CarouselComponent implements OnInit {
   paginas(): void{
     if(this.lista != undefined){
       this.pages = this.calc();
+      this.resto = this.lista.length - this.multiplo();
+      this.pagesArr = this.counter(this.pages);
+      this.itemsArr = this.counter(this.qntItens);
+      this.restoArr = this.counter(this.resto);
+      this.fillerArr = this.counter(Math.max(0, this.qntItens - this.resto - this.showAdd));
+      // After removals (or a refresh with fewer items) the current page may no longer exist.
+      const maxPage = this.maxPage();
+      if (this.escolhido > maxPage) {
+        this.escolhido = Math.max(0, maxPage);
+      }
     }
   }
 
@@ -326,8 +420,8 @@ export class CarouselComponent implements OnInit {
     return this.calc() * this.qntItens
   }
 
-  counter(qnt: number) {
-    return new Array(qnt);
+  counter(qnt: number): Array<undefined> {
+    return new Array(Math.max(0, qnt));
   }
 
   show(index: any): void{

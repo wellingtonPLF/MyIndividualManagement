@@ -4,7 +4,7 @@
   </div>
 
   <div id="subareaDesktop">
-    <div style="display: flex" *ngFor="let subarea of subareas; let i = index">
+    <div style="display: flex" *ngFor="let subarea of subareas; let i = index; trackBy: trackByEntity">
       <div style="display: flex; cursor: pointer; margin-left: 5px">
         <div (click)="editarSubarea(i)" class="right-left left"
              [ngClass]="{'right-left': true, 'left': true,'selected': index == i}">
@@ -34,7 +34,7 @@
           <div class="in"></div>
         </span>
     </div>
-    <select name="select" class="subarea selected" style="border: unset;" [(ngModel)]="selectedSubarea" (click)="enviarSubarea()">
+    <select name="select" class="subarea selected" style="border: unset;" [ngModel]="selectedSubarea" (ngModelChange)="selectedSubarea = $event; enviarSubarea()">
       <option *ngFor="let subarea of subareas; let i = index" [ngValue]="subarea">{{subarea.nome}}</option>
     </select>
     <div (click)="deleteSubarea()" class="right-left right selected">

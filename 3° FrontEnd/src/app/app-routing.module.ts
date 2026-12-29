@@ -5,7 +5,6 @@ import {CadastroUsuarioComponent} from "./usuario/cadastro-usuario/cadastro-usua
 import {LoginUsuarioComponent} from "./usuario/login-usuario/login-usuario.component";
 import {TelaManagementComponent} from "./main/tela-management/tela-management.component";
 import {AuthenticationuserComponent} from "./usuario/authenticationuser/authenticationuser.component";
-import {AppComponent} from "./app.component";
 import {AuthGuard} from "./shared/guard/auth.guard";
 import { LimitGuardGuard } from './shared/guard/limit-guard.guard';
 import { OutlimitComponent } from './management/outlimit/outlimit.component';
@@ -33,8 +32,9 @@ const routes: Routes = [
     canActivate: [AuthGuard]
   },
   {
+    // Component-less parent: using AppComponent here rendered the root component inside itself,
+    // running its ngOnInit (and the getAuthenticatedUser request) twice.
     path:'',
-    component: AppComponent,
     children: [
       {
         path: '',

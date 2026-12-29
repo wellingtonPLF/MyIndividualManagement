@@ -1,4 +1,4 @@
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, HostListener, Input, OnDestroy, OnInit} from '@angular/core';
 import {Subarea} from "../../shared/model/subarea";
 import {Ocupacao} from "../../shared/model/ocupacao";
 import {OcupacaoService} from "../../shared/service/ocupacao.service";
@@ -14,7 +14,8 @@ import {DialogComponent} from "../../dialogs/dialog/dialog.component";
 import { ScreenWidthSize } from 'src/app/shared/enum/screenWidthSize';
 import { FuncShareService } from 'src/app/shared/utils/func-share.service';
 import { Store } from '@ngrx/store';
-import { Observable, Subscription } from 'rxjs';
+import { Observable, Subject, Subscription, takeUntil } from 'rxjs';
+import { trackByEntity } from 'src/app/shared/utils/track-by';
 import { DataService } from 'src/app/shared/service/data.service';
 import { RegistryStore } from 'src/app/shared/ngRx/registryStore';
 
@@ -23,7 +24,7 @@ import { RegistryStore } from 'src/app/shared/ngRx/registryStore';
   templateUrl: './ocupacao-nominal.component.html',
   styleUrls: ['./ocupacao-nominal.component.scss']
 })
-export class OcupacaoNominalComponent implements OnInit {
+export class OcupacaoNominalComponent implements OnInit, OnDestroy {
   show: number | undefined = 0;
   subarea!: Subarea;
 
@@ -37,13 +38,17 @@ export class OcupacaoNominalComponent implements OnInit {
   leftSide = false;
   variable$!: Observable<any>;
   ocupationSubscription!: Subscription;
+  private lastSubareaKey?: string;
+  private ocupationRequest?: Subscription;
+  private destroy$ = new Subject<void>();
+  readonly trackByEntity = trackByEntity;
 
   constructor(private ocupacaoService: OcupacaoService, private registry: RegistryStore,
     private dialog: MatDialog, private classService: ClasseService, private fshare: FuncShareService, private dataService: DataService,
     private templateService: TemplateService, private subareaService: SubareaService, private store: Store<any>) {
     this.ocupation$ = this.store.select('ocupationReducer');
     this.variable$ = this.store.select('leftSideReducer');
-    this.fshare.getClickEvent().subscribe(
+    this.fshare.getClickEvent().pipe(takeUntil(this.destroy$)).subscribe(
       it => {
         this.leftSide = it
         if (window.innerWidth < 582) {
@@ -55,7 +60,7 @@ export class OcupacaoNominalComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.variable$.subscribe(
+    this.variable$.pipe(takeUntil(this.destroy$)).subscribe(
       it => {
         this.leftSide = it
       }
@@ -64,9 +69,6 @@ export class OcupacaoNominalComponent implements OnInit {
     if (window.innerWidth < 582) {
       this.leftSide = true
     }
-    window.addEventListener('resize', () => {
-      this.calcQntItens(this.leftSide)
-    });
     // ------------------------------------------------------------------------------------------------------------------------------------------------  
     this.ocupationSubscription = this.ocupation$.subscribe(
       it => {
@@ -79,26 +81,60 @@ export class OcupacaoNominalComponent implements OnInit {
             this.difficult = 'extreme';
           }  
           if (it.list.length != 0) {
-            this.subareaService.pesquisarPorId(it.parent.idsubarea).subscribe({
-              next: result => {
-                this.ocupacoes = OrdemDependency.ordenar(result.ocupacoes);
-                this.store.dispatch({type: 'class', payload: { list: [...this.ocupacoes[it.position].classes], parent: this.ocupacoes[it.position] }})
-              },
-              error: (_) => {
-                this.ocupacoes = [...OrdemDependency.ordenar([...it.list])];
-                this.store.dispatch({type: 'class', payload: { list: [...this.ocupacoes[it.position].classes], parent: this.ocupacoes[it.position] }})
-              }
-            })
+            // Cancel the previous request so an older response cannot overwrite a newer subarea.
+            this.ocupationRequest?.unsubscribe();
+            if (it.fresh) {
+              // Already loaded from the server by the level above: skip the extra GET.
+              this.applyOcupations(OrdemDependency.ordenar([...it.list]), it.position);
+            }
+            else {
+              this.ocupationRequest = this.subareaService.pesquisarPorId(it.parent.idsubarea).subscribe({
+                next: result => {
+                  this.applyOcupations(OrdemDependency.ordenar(result.ocupacoes), it.position);
+                },
+                error: (_) => {
+                  this.applyOcupations(OrdemDependency.ordenar([...it.list]), it.position);
+                }
+              })
+            }
           }
         }
       }
-    )  
+    )
+  }
+
+  private applyOcupations(ocupacoes: Array<Ocupacao>, position: number): void {
+    this.ocupacoes = ocupacoes;
+    if (this.ocupacoes.length == 0) {
+      return;
+    }
+    // The stored position may belong to the previous subarea, which could have more occupations.
+    const safePosition = (position != undefined && position < this.ocupacoes.length) ? position : 0;
+    if (safePosition != position) {
+      this.store.dispatch({type: 'ocupation', payload: { list: [...this.ocupacoes], position: safePosition, local: true }})
+    }
+    // The open occupation must be the one the store points to, otherwise edits made in the
+    // carousel (RegistryStore.dispatcher) are written into another occupation.
+    if (this.lastSubareaKey != this.subareaKey) {
+      this.lastSubareaKey = this.subareaKey;
+      this.show = safePosition;
+    }
+    this.store.dispatch({type: 'class', payload: { list: [...this.ocupacoes[safePosition].classes], parent: this.ocupacoes[safePosition] }})
+  }
+
+  @HostListener('window:resize')
+  onResize(): void {
+    this.calcQntItens(this.leftSide)
   }
 
   ngOnDestroy(): void {
     if (this.ocupationSubscription) {
       this.ocupationSubscription.unsubscribe();
     }
+    this.ocupationRequest?.unsubscribe();
+    clearTimeout(this.timeout);
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   addOccupation(): void{
@@ -195,6 +231,10 @@ export class OcupacaoNominalComponent implements OnInit {
   }
 
   // ------------------------------------------------------------------------------------------------------------------------------------------------
+
+  private get subareaKey(): string {
+    return `${this.subarea?.idsubarea}:${this.subarea?.ordem}`;
+  }
 
   calcQntItens(value: boolean): void {
     const windowWidth = (window.innerWidth >= ScreenWidthSize.maxWidth) ? ScreenWidthSize.maxWidth : window.innerWidth
