@@ -1,54 +1,153 @@
-<div class="toolbar">
-  <div class="nav-left" [ngStyle]="{'display': searchUser.status  ? 'none' : ''}">
-    <button style="border: none; background-color: transparent" [routerLink]="['/access_user']">
-      <mat-label>MyM</mat-label>
-    </button>
-  </div>
+<div class="landing">
 
-  <div class="nav-fill" style="z-index: 10000;">
-    <div *ngIf="!searchUser.active" style="width: 30px; height: 30px;"></div>
-  </div>
+  <header class="topbar">
+    <div class="container topbar__inner">
+      <a routerLink="/" class="brand" aria-label="MyM, início">
+        <span class="brand__mark">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 10-10"></path></svg>
+        </span>
+        <span class="brand__name">MyM</span>
+      </a>
 
-  <div *ngIf="searchUser.active" class="nav-fill" style="z-index: 10000;">
-    <input id="searchButton" [ngClass]="{'search_animation': searchUser.status}" [(ngModel)]="searchUser.value"
-    [ngStyle]="{ 'width': searchUser.status ? '100%' : '0', 'margin-left': searchUser.status ? '5.4vw' : '0', 
-    'padding': searchUser.status ? '0 10px' : '0', 'border': searchUser.status ? '2px solid #69A6E2': '' }"
-    />
+      <nav class="topbar__nav" aria-label="Seções">
+        <button type="button" class="link-btn" (click)="scrollTo('como-funciona')">Como funciona</button>
+        <button type="button" class="link-btn" (click)="scrollTo('recursos')">Recursos</button>
+      </nav>
 
-    <button class="buttonStyle" style="width: 75px; height: 70px;" (click)="search()">
-      <mat-icon [attr.aria-hidden]="'false'" style="width: fit-content;">search</mat-icon>
-    </button>
+      <div class="topbar__actions">
+        <a class="mym-btn mym-btn--ghost" [routerLink]="['/experience']">Experimentar</a>
+        <ng-container *ngIf="conta">
+          <a class="mym-btn mym-btn--primary" [routerLink]="['/management']">Abrir meu espaço</a>
+        </ng-container>
+        <ng-container *ngIf="isOnline">
+          <a class="mym-btn mym-btn--outline" [routerLink]="['/login']">Entrar</a>
+          <a class="mym-btn mym-btn--primary" [routerLink]="['/cadastro']">Criar conta</a>
+        </ng-container>
+      </div>
+    </div>
+  </header>
 
-  </div>
-
-  <app-user-list *ngIf="searchUser.status"></app-user-list>
-
-  <div class="nav-right" [ngClass]="{'nav-right-change': !searchUser.status && !widthScreen && !conta}"
-  [ngStyle]="{'display': searchUser.status && !widthScreen  ? 'none' : '', 'width': !conta ? '190px': '125px'}">
-
-  <div *ngIf="isOffline" id="experience" [routerLink]="['/experience']">Experience</div>
-
-    <div [ngClass]="{'icon': conta, 'displayNone': !conta}">
-      <button class="buttonStyle" style="width: 50px; height: 50px;" [routerLink]="['/management']">
-        <mat-icon [attr.aria-hidden]="'false'">account_circle</mat-icon></button>
+  <section class="container hero" id="top">
+    <div class="hero__text">
+      <span class="eyebrow">My Individual Management</span>
+      <h1>Organize sua vida em camadas, não em listas soltas.</h1>
+      <p class="lead">Separe tudo em atividades, janelas e áreas. Dê a cada tarefa uma dificuldade e um prazo, e veja o que está pendente ou sem data num só lugar.</p>
+      <div class="hero__ctas">
+        <a *ngIf="conta" class="mym-btn mym-btn--primary mym-btn--lg" [routerLink]="['/management']">Abrir meu espaço</a>
+        <a *ngIf="isOnline" class="mym-btn mym-btn--primary mym-btn--lg" [routerLink]="['/cadastro']">Criar conta grátis</a>
+        <a class="mym-btn mym-btn--outline mym-btn--lg" [routerLink]="['/experience']">Experimentar sem conta</a>
+      </div>
+      <p class="hint" *ngIf="!isOffline">O modo Experience funciona direto no navegador, sem cadastro.</p>
+      <p class="hint hint--warn" *ngIf="isOffline">
+        O servidor está offline. Você ainda pode usar o modo Experience ou
+        <a [routerLink]="['/access_user']">configurar outro servidor</a>.
+      </p>
     </div>
 
-    <div [ngClass]="{'sign': isOnline, 'displayNone': !isOnline}">
-      <button class="buttonStyle" style="margin-right: 10px; width: 75px; height: 70px;" [routerLink]="['/login']">Get in</button>
-      <button style="background-color: white; color: #30618a; height: 70px; width: 70px; border: unset; border-radius: 100%; font-size: 15px; font-weight: 600;" [routerLink]="['/cadastro']">Sign up</button>
+    <div class="preview" aria-hidden="true">
+      <div class="preview__bar">
+        <span class="chip chip--active">MySpace</span>
+        <span class="chip">Planning</span>
+        <span class="preview__timer">25:00</span>
+      </div>
+      <div class="preview__body">
+        <div class="pills">
+          <span class="pill pill--active">Gerais</span>
+          <span class="pill">Diárias</span>
+          <span class="pill">Lengthy</span>
+        </div>
+        <div class="lane" *ngFor="let lane of previewLanes">
+          <div class="lane__label"><span class="dot" [style.background]="lane.color"></span>{{lane.label}}<span class="muted">{{lane.time}}</span></div>
+          <div class="lane__row">
+            <div class="mini-card" *ngFor="let task of lane.tasks">{{task}}</div>
+            <div class="mini-card mini-card--add">+</div>
+          </div>
+        </div>
+      </div>
     </div>
+  </section>
 
-  </div>
-</div>
-
-<div class="screen">
-  <div>
-    <div style="position: relative;">
-      <img  src="assets/tasks.png">
-      <div id="access">TASKS</div>
+  <section class="band" id="como-funciona">
+    <div class="container section">
+      <div class="section__head">
+        <h2>Como funciona</h2>
+        <p class="lead">Cada nível guarda o de baixo. Você abre só o que precisa ver agora.</p>
+      </div>
+      <ol class="levels">
+        <li class="level" *ngFor="let level of levels; let i = index">
+          <span class="level__n">0{{i + 1}}</span>
+          <h3>{{level.title}}</h3>
+          <p>{{level.text}}</p>
+        </li>
+      </ol>
     </div>
-  </div>
-  <div>
-    <h1>My Individual <br>Management</h1>
-  </div>
+  </section>
+
+  <section class="container section" id="recursos">
+    <h2>Recursos</h2>
+    <div class="features">
+      <article class="feature">
+        <h3>Dificuldade com tempo</h3>
+        <p>Cada nível já vem com uma estimativa de duração.</p>
+        <div class="bars">
+          <div class="bar" *ngFor="let d of difficulties">
+            <span class="bar__label">{{d.label}}</span>
+            <span class="bar__track"><span class="bar__fill" [style.width]="d.pct" [style.background]="d.color"></span></span>
+            <span class="bar__time">{{d.time}}</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="feature">
+        <h3>Listas automáticas</h3>
+        <p>O app separa sozinho o que está atrasado e o que ainda não tem data.</p>
+        <div class="stack">
+          <div class="tag tag--accent">Minhas Tarefas</div>
+          <div class="tag tag--warn">Pendentes</div>
+          <div class="tag">Indefinidos</div>
+        </div>
+      </article>
+
+      <article class="feature feature--dark">
+        <h3>Cronômetro de foco</h3>
+        <p>Atalhos de 25 e 5 minutos e alarme no fim, sem sair da tela.</p>
+        <div class="big-timer">25:00</div>
+        <div class="row">
+          <span class="round round--light">25 min</span>
+          <span class="round">5 min</span>
+        </div>
+      </article>
+
+      <article class="feature">
+        <h3>Templates</h3>
+        <p>Comece uma janela a partir de uma estrutura pronta e arraste para trocar.</p>
+        <div class="row row--wrap">
+          <span class="box">Default</span>
+          <span class="box">To Do List</span>
+          <span class="box">Do List</span>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="container cta-wrap">
+    <div class="cta">
+      <div>
+        <h2>Pronto para organizar seu dia?</h2>
+        <p>Crie uma conta ou teste agora no modo Experience.</p>
+      </div>
+      <div class="row row--wrap">
+        <a *ngIf="conta" class="mym-btn mym-btn--light mym-btn--lg" [routerLink]="['/management']">Abrir meu espaço</a>
+        <a *ngIf="!conta && !isOffline" class="mym-btn mym-btn--light mym-btn--lg" [routerLink]="['/cadastro']">Criar conta</a>
+        <a class="mym-btn mym-btn--on-accent mym-btn--lg" [routerLink]="['/experience']">Experimentar</a>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <span>MyM · My Individual Management</span>
+      <a [routerLink]="['/access_user']">Configurar servidor</a>
+    </div>
+  </footer>
 </div>

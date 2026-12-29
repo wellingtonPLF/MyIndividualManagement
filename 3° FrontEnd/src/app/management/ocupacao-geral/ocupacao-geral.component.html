@@ -1,24 +1,24 @@
-<div id="main">
-  <div *ngFor="let ocupacao of ocupacoes; let i = index; trackBy: trackByEntity" #myDiv>
-    <div class="ocupacao">
-      <div style="display:flex;">
-        <div class="icon" (click)="showClasse(i)"><i [attr.aria-hidden]="'false'" class="fas fa-angle-down"></i></div>
-        <div class="ocupacaoNome">
-          <b>-</b>&nbsp;&nbsp;&nbsp;
-          <input [ngModel]="ocupacao.nome"  maxlength="12" size="11"
-                 (keyup)="saveEdit($event, i)" spellcheck="false">
-          <b>-</b>&nbsp;&nbsp;&nbsp;
-        </div>
+<div class="occupations">
+  <article *ngFor="let ocupacao of ocupacoes; let i = index; trackBy: trackByEntity" class="occ" #myDiv>
+    <header class="occ__head">
+      <div class="occ__title">
+        <button type="button" class="occ__toggle" (click)="showClasse(i)" [attr.aria-expanded]="show == i"
+                [attr.aria-label]="(show == i ? 'Recolher ' : 'Abrir ') + ocupacao.nome">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" [class.is-open]="show == i"><path d="M9 6l6 6-6 6"></path></svg>
+        </button>
+        <input class="occ__name" [ngModel]="ocupacao.nome" maxlength="12" (keyup)="saveEdit($event, i)"
+               spellcheck="false" [attr.aria-label]="'Nome da ocupação ' + (i + 1)">
+        <span class="muted">{{ocupacao.classes.length || 0}} {{ocupacao.classes.length == 1 ? 'classe' : 'classes'}}</span>
       </div>
-      <div class="close">
-        <i [attr.aria-hidden]="'false'" class="fas fa-times deleteOcupacao" (click)="removerOcupacao(i)"></i>
+      <div class="occ__actions">
+        <button type="button" class="mym-icon-btn" *ngIf="i != 0" (click)="removerOcupacao(i)" aria-label="Remover ocupação">
+          <i aria-hidden="true" class="fas fa-times"></i>
+        </button>
       </div>
+    </header>
+    <div class="occ__body" [hidden]="show != i">
+      <app-carousel [objeto]="ocupacao" [qntItens]="qntItens"></app-carousel>
     </div>
-    <div [hidden]="show != i" style="background-color: #efefef">
-      <app-carousel [objeto]="ocupacao" [qntItens]=qntItens></app-carousel>
-    </div>
-  </div>
-  <div class="addOcupacao" (click)="addOcupacao()">
-    <b>+</b>
-  </div>
+  </article>
+  <button type="button" class="add-occ" *ngIf="ocupacoes && ocupacoes.length < ocupations_limit" (click)="addOcupacao()">+ Nova ocupação</button>
 </div>

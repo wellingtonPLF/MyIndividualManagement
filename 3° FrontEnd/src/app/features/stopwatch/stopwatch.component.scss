@@ -1,59 +1,20 @@
-#stopwatch{
-  height: 60px;
-  border: 1px solid #ccc;
-  width: 160px;
-  margin-right: 8px;
-  margin-top: 5px;
-}
-//-----------------------------------------//
-#timeButtons{
-  display: flex;
-  background-color: #02AAC9;
-  height: 50%;
-  justify-content: space-around;
-}
-
-#flexButtons{
-  display: flex;
-  justify-content: space-around;
-}
-
-#flexTemplates{
-  display: flex;
-  justify-content: space-around;
-  align-items: center;
-}
-
-#timeButtons button{
-  border: none;
-  color: white;
-  background-color: transparent;
-}
-
-#flexTemplates button{
-  color: white;
-  background-color: transparent;
-}
-
-#timeButtons button:hover{
-  color: #03515f;
-}
-
-//-----------------------------------------//
-#timeInput{
-  display: flex;
-  justify-content: center;
-}
-
-#timeInput input{
-  border: none;
-  width: 38px;
-}
-
-input:focus, button:focus, select:focus{
-  outline: none;
-}
-
-.displayNone{
-  display: none !important;
-}
+:host { display: block; font-family: var(--mym-font); }
+.timer { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; border-radius: 14px; background: var(--mym-ink); color: #FFFFFF; }
+.timer__time { display: flex; align-items: center; gap: 2px; margin-right: 4px;
+  font: 600 26px var(--mym-font-display); font-variant-numeric: tabular-nums;
+  input { width: 2.1ch; padding: 0; border: none; border-radius: 4px; background: transparent; color: #FFFFFF; text-align: center;
+    font: inherit; -moz-appearance: textfield; appearance: textfield;
+    &::-webkit-outer-spin-button, &::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    &:focus { outline: 2px solid var(--mym-accent); }
+    &:disabled { color: #FFFFFF; } } }
+.timer__btn { min-width: 40px; height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--mym-muted); background: transparent; color: #FFFFFF;
+  font: 500 13px var(--mym-font); cursor: pointer;
+  &:hover:not(:disabled) { border-color: #C7CDD6; }
+  &:disabled { opacity: 0.45; cursor: default; } }
+.timer__btn--light { background: #FFFFFF; border-color: #FFFFFF; color: var(--mym-ink); font-weight: 600; }
+.timer__icon { width: 40px; height: 40px; border: none; border-radius: 8px; background: transparent; color: #C7CDD6; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; &:hover { color: #FFFFFF; background: rgba(255,255,255,0.1); } }
+.timer__play { width: 44px; height: 44px; border: none; border-radius: 10px; background: var(--mym-accent); cursor: pointer;
+  display: flex; align-items: center; justify-content: center; &:hover { background: var(--mym-accent-strong); } }
+.timer__ring { font-weight: 600; padding-right: 6px; }
+button:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }

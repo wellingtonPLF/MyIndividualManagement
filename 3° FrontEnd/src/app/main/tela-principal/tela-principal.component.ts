@@ -68,6 +68,32 @@ export class TelaPrincipalComponent implements OnInit, OnDestroy {
     }
   }
 
+  readonly previewLanes = [
+    { label: 'Easy', time: '1h', color: '#1D5FD6', tasks: ['Responder e-mails', 'Lavar a louça'] },
+    { label: 'Medium', time: '3h', color: '#0F7B5F', tasks: ['Estudar Angular', 'Mercado'] },
+    { label: 'Hard', time: '6h', color: '#B4540E', tasks: ['Relatório mensal'] }
+  ];
+
+  readonly levels = [
+    { title: 'Atividade', text: 'Uma frente da sua vida: trabalho, estudos, casa.' },
+    { title: 'Janela', text: 'Um espaço dentro da atividade, montado a partir de um template.' },
+    { title: 'Subárea', text: 'Agrupa por tipo: casual, projeto ou diária.' },
+    { title: 'Ocupação', text: 'Um tema dentro da subárea.' },
+    { title: 'Classe', text: 'O conjunto de tarefas, com o quê, como e por quê.' },
+    { title: 'Tarefa', text: 'Dificuldade, data e etiqueta: a fazer, feita ou com problema.' }
+  ];
+
+  readonly difficulties = [
+    { label: 'Easy', time: '1h', pct: '8%', color: '#1D5FD6' },
+    { label: 'Medium', time: '3h', pct: '25%', color: '#0F7B5F' },
+    { label: 'Hard', time: '6h', pct: '50%', color: '#B4540E' },
+    { label: 'Extreme', time: '12h', pct: '100%', color: '#7A3EB8' }
+  ];
+
+  scrollTo(id: string): void {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   search(): void{
     this.searchUser.status = !this.searchUser.status;
   }

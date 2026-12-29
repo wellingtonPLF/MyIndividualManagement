@@ -1,40 +1,27 @@
-<div id="stopwatch">
-  <div style="display: flex; justify-content: center; background-color: #02AAC9">
-    <button style="background-color: transparent; border: none; color: white;"
-      [ngClass]="{'displayNone': status != 'cancel'}"
-      (click)="unsubscribeImplementation('cancel')">cancelar</button>
-    <div id="timeButtons" [ngClass]="{'displayNone': status == 'cancel'}">
-      <button (click)="unsubscribeImplementation('reset')">
-        <i [attr.aria-hidden]="'false'" class="fas fa-retweet"></i>
-      </button>
-      <div id="flexTemplates">
-        <button (click)="twentyFiveMinutes()">
-          <i [attr.aria-hidden]="'false'" class="far fa-dot-circle"></i>
-        </button>
-        <button (click)="fiveMinutes()" >
-          <i [attr.aria-hidden]="'false'" class="far fa-dot-circle"></i>
-        </button>
-      </div>
-      <div id="flexButtons">
-        <button (click)="playTime()"
-                [ngClass]="{'displayNone': status == 'running'}">
-          <i [attr.aria-hidden]="'false'" class="fas fa-play-circle"></i>
-        </button>
-        <button style="color: black;" (click)="unsubscribeImplementation('stop')"
-                [ngClass]="{'displayNone': status == 'stopped'}">
-          <i [attr.aria-hidden]="'false'" class="far fa-stop-circle"></i>
-        </button>
-      </div>
+<div class="timer" role="group" aria-label="Cronômetro">
+  <ng-container *ngIf="status == 'cancel'; else controls">
+    <span class="timer__ring" aria-live="polite">Tempo esgotado</span>
+    <button type="button" class="timer__btn timer__btn--light" (click)="unsubscribeImplementation('cancel')">Parar alarme</button>
+  </ng-container>
+
+  <ng-template #controls>
+    <div class="timer__time">
+      <input [(ngModel)]="hours" type="number" min="0" max="23" aria-label="Horas" [disabled]="status == 'running'">
+      <span aria-hidden="true">:</span>
+      <input [(ngModel)]="minutes" type="number" min="0" max="59" aria-label="Minutos" [disabled]="status == 'running'">
+      <span aria-hidden="true">:</span>
+      <input [(ngModel)]="seconds" type="number" min="0" max="59" aria-label="Segundos" [disabled]="status == 'running'">
     </div>
-  </div>
-  <div id="timeInput">
-    <input [(ngModel)]='hours' style="margin-left: 10px" type="number"
-           min="0" max="23">
-    <label style="color: black; padding: 0px 3px">:</label>
-    <input [(ngModel)]='minutes' type="number"
-           min="0" max="59">
-    <label style="color: black; padding: 0px 3px">:</label>
-    <input [(ngModel)]='seconds' type="number"
-           min="0" max="59">
-  </div>
+    <button type="button" class="timer__btn" (click)="twentyFiveMinutes()" [disabled]="status == 'running'" aria-label="25 minutos">25</button>
+    <button type="button" class="timer__btn" (click)="fiveMinutes()" [disabled]="status == 'running'" aria-label="5 minutos">5</button>
+    <button type="button" class="timer__icon" (click)="unsubscribeImplementation('reset')" aria-label="Zerar">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4"></path></svg>
+    </button>
+    <button type="button" class="timer__play" *ngIf="status != 'running'" (click)="playTime()" aria-label="Iniciar">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M7 4l13 8-13 8z"></path></svg>
+    </button>
+    <button type="button" class="timer__play" *ngIf="status == 'running'" (click)="unsubscribeImplementation('stop')" aria-label="Pausar">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="#FFFFFF"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg>
+    </button>
+  </ng-template>
 </div>

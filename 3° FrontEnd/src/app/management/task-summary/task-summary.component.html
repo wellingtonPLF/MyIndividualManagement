@@ -1,0 +1,23 @@
+<aside class="summary" aria-label="Resumo das tarefas" *ngIf="loaded">
+  <section class="panel">
+    <div class="panel__head">
+      <h2>Pendentes</h2>
+      <span class="count count--warn">{{late.length}}</span>
+    </div>
+    <ul *ngIf="late.length; else noLate">
+      <li *ngFor="let t of late"><span class="name">{{t.nome}}</span><span class="date date--warn">{{t.data}}</span></li>
+    </ul>
+    <ng-template #noLate><p class="empty">Nada atrasado.</p></ng-template>
+  </section>
+
+  <section class="panel">
+    <div class="panel__head">
+      <h2>Indefinidos</h2>
+      <span class="count">{{undated.length}}</span>
+    </div>
+    <ul *ngIf="undated.length; else noUndated">
+      <li *ngFor="let t of undated"><span class="name">{{t.nome}}</span><span class="date">Sem data</span></li>
+    </ul>
+    <ng-template #noUndated><p class="empty">Todas as tarefas têm data.</p></ng-template>
+  </section>
+</aside>

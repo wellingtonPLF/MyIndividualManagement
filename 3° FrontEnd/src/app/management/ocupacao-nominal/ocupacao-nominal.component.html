@@ -1,25 +1,28 @@
-<div *ngFor="let ocupacao of ocupacoes; let i = index; trackBy: trackByEntity">
-  <div id="ocup">{{ocupacao.nome}}</div>
-  <div class="ocupacao">
-    <div style="display:flex;">
-      <div class="icon" (click)="showClasse(i)"><i [attr.aria-hidden]="'false'" class="fas fa-angle-down"></i></div>
-      <div class="ocupacaoNome">
-        <b>-</b>&nbsp;&nbsp;&nbsp;
-        <input [ngModel]="ocupacao.classes[0].nome"  maxlength="16" size="11"
-               (keyup)="saveEdit($event, i)" spellcheck="false">
-        <b>-</b>&nbsp;&nbsp;&nbsp;</div>
-    </div>
-    <div class="close">
-      <div>{{ocupacao.classes[0].padrao}}</div>
-      <div (click)="getInfo(i)">
-        <!--<i [attr.aria-hidden]="'false'" class="fas fa-question"></i>-->
-        <i [attr.aria-hidden]="'false'" class="fas fa-info-circle"></i>
+<div class="occupations">
+  <article *ngFor="let ocupacao of ocupacoes; let i = index; trackBy: trackByEntity" class="occ">
+    <header class="occ__head">
+      <div class="occ__title">
+        <button type="button" class="occ__toggle" (click)="showClasse(i)" [attr.aria-expanded]="show == i"
+                [attr.aria-label]="(show == i ? 'Recolher ' : 'Abrir ') + ocupacao.classes[0].nome">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" [class.is-open]="show == i"><path d="M9 6l6 6-6 6"></path></svg>
+        </button>
+        <input class="occ__name" [ngModel]="ocupacao.classes[0].nome" maxlength="16" (keyup)="saveEdit($event, i)"
+               spellcheck="false" [attr.aria-label]="'Nome da ocupação ' + (i + 1)">
+        <span class="badge">{{ocupacao.classes[0].padrao}}</span>
       </div>
-      <i [attr.aria-hidden]="'false'" class="fas fa-times deleteOcupacao" (click)="removerOccupation(i)"></i>
+      <div class="occ__actions">
+        <button type="button" class="mym-icon-btn" (click)="getInfo(i)" aria-label="Informações da classe">
+          <i aria-hidden="true" class="fas fa-info-circle"></i>
+        </button>
+        <button type="button" class="mym-icon-btn" *ngIf="i != 0" (click)="removerOccupation(i)" aria-label="Remover ocupação">
+          <i aria-hidden="true" class="fas fa-times"></i>
+        </button>
+      </div>
+    </header>
+    <div class="occ__body" [hidden]="show != i">
+      <app-carousel *ngFor="let lane of lanes" [qntItens]="qntItens" [dificuldade]="lane"
+                    [objeto]="ocupacao.classes[0]" [subareaTipo]="subarea.tipo"></app-carousel>
     </div>
-  </div>
-  <div [hidden]="show != i" style="background-color: #efefef">
-    <app-carousel [qntItens]=qntItens [dificuldade]="difficult" [objeto]="ocupacao.classes[0]" [subareaTipo]="subarea.tipo"></app-carousel>
-  </div>
+  </article>
+  <button type="button" class="add-occ" *ngIf="ocupacoes && ocupacoes.length < ocupations_limit" (click)="addOccupation()">+ Nova ocupação</button>
 </div>
-<div class="addOcupacao" (click)="addOccupation()"><b>+</b></div>

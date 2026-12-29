@@ -30,6 +30,7 @@ import { SubareaTemplateComponent } from './subarea-template/subarea-template.co
 import { UserListComponent } from './user-list/user-list.component';
 import { MatIconModule } from '@angular/material/icon';
 import { OutlimitComponent } from './outlimit/outlimit.component';
+import { TaskSummaryComponent } from './task-summary/task-summary.component';
 
 
 @NgModule({
@@ -51,7 +52,8 @@ import { OutlimitComponent } from './outlimit/outlimit.component';
         TaskProjectComponent,
         SubareaTemplateComponent,
         UserListComponent,
-        OutlimitComponent
+        OutlimitComponent,
+        TaskSummaryComponent
     ],
   exports: [
     AtividadeComponent,

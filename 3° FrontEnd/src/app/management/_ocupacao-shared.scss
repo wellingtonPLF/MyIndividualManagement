@@ -1,0 +1,35 @@
+// Shared look of the occupation cards (nominal, geral and list styles).
+:host { display: block; font-family: var(--mym-font); }
+
+.occupations { display: flex; flex-direction: column; gap: 14px; }
+.occ { background: var(--mym-surface); border: 1px solid var(--mym-border); border-radius: 16px; overflow: hidden; }
+.occ--warn .occ__heading { color: var(--mym-warn); }
+.occ--warn .count { background: var(--mym-warn-soft); color: var(--mym-warn); }
+
+.occ__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 14px 20px; }
+.occ__title { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 auto; }
+.occ__actions { display: flex; gap: 2px; }
+
+.occ__toggle { width: 36px; height: 36px; flex-shrink: 0; border: none; border-radius: 8px; background: var(--mym-ground); color: var(--mym-ink-2); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  svg { transition: transform 0.15s ease; }
+  svg.is-open { transform: rotate(90deg); }
+  &:focus-visible { outline: 2px solid var(--mym-accent); outline-offset: 2px; } }
+@media (prefers-reduced-motion: reduce) { .occ__toggle svg { transition: none; } }
+
+.occ__name { min-width: 0; width: 14ch; border: 1px solid transparent; border-radius: 8px; padding: 6px 8px; background: transparent;
+  font: 600 20px var(--mym-font-display); color: var(--mym-ink);
+  &:hover { border-color: var(--mym-border); }
+  &:focus { outline: none; border-color: var(--mym-accent); background: var(--mym-surface); } }
+.occ__heading { margin: 0; font: 600 20px var(--mym-font-display); }
+
+.badge { padding: 4px 10px; border-radius: 999px; background: var(--mym-accent-soft); color: var(--mym-accent-strong); font-size: 12px; font-weight: 600; }
+.count { padding: 3px 9px; border-radius: 999px; background: var(--mym-border-soft); color: var(--mym-ink-2); font-size: 12px; font-weight: 600; }
+.muted { font-size: 13px; color: var(--mym-subtle); }
+
+.occ__body { padding: 18px 20px 20px; border-top: 1px solid var(--mym-border-soft); display: flex; flex-direction: column; gap: 22px; }
+.empty { margin: 0; font-size: 14px; color: var(--mym-subtle); }
+
+.add-occ { min-height: 48px; border-radius: 16px; border: 1px dashed var(--mym-border-dashed); background: transparent;
+  color: var(--mym-muted); font: 500 14px var(--mym-font); cursor: pointer;
+  &:hover { color: var(--mym-ink); border-color: var(--mym-muted); } }

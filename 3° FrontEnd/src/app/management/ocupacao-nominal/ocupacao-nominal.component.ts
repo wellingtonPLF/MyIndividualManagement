@@ -42,6 +42,12 @@ export class OcupacaoNominalComponent implements OnInit, OnDestroy {
   private ocupationRequest?: Subscription;
   private destroy$ = new Subject<void>();
   readonly trackByEntity = trackByEntity;
+  // Difficulty lanes shown inside an open occupation (constant arrays: safe to bind in the template).
+  private static readonly CASUAL_LANES = ['easy', 'medium', 'hard'];
+  private static readonly PROJECT_LANES = ['extreme'];
+  get lanes(): Array<string> {
+    return this.subarea?.tipo == 'projeto' ? OcupacaoNominalComponent.PROJECT_LANES : OcupacaoNominalComponent.CASUAL_LANES;
+  }
 
   constructor(private ocupacaoService: OcupacaoService, private registry: RegistryStore,
     private dialog: MatDialog, private classService: ClasseService, private fshare: FuncShareService, private dataService: DataService,

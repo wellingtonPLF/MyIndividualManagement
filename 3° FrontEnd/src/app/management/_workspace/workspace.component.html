@@ -1,53 +1,56 @@
-<div *ngIf="windows">
-  <div style="display: flex; border-bottom: 3px solid #1372d6">
-    <div *ngFor="let window of windows; let i = index; trackBy: trackByEntity" style="display: flex; margin-right: 10px;">
-      <div class="janela" [ngClass]="{'changeColor': index == i}"
-           (click)="enviarJanelas(i)">{{window.nome}}</div>
-      <div class="row">
-        <div class="col">
-          <div ngbDropdown class="d-inline-block">
-            <button class="btn btn-outline-primary" id="dropdownBasic1" ngbDropdownToggle>
-              <i [attr.aria-hidden]="'false'" style="margin-left: 4px" class="fas fa-angle-double-down"></i>
+<div class="toolbar">
+  <div class="toolbar__start">
+    <ng-content select="[toolbarStart]"></ng-content>
+    <div class="tabs-wrap" *ngIf="windows">
+      <span class="crumb">{{atividade.nome}}</span>
+      <div class="tabs" role="tablist" aria-label="Janelas">
+        <div class="tab" *ngFor="let window of windows; let i = index; trackBy: trackByEntity" [class.is-active]="index == i">
+          <button type="button" role="tab" class="tab__btn" [attr.aria-selected]="index == i" (click)="enviarJanelas(i)">{{window.nome}}</button>
+          <div ngbDropdown container="body" placement="bottom-end">
+            <button type="button" class="tab__menu no-caret" ngbDropdownToggle [attr.aria-label]="'Opções da janela ' + window.nome">
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>
             </button>
-            <div ngbDropdownMenu aria-labelledby="dropdownBasic1">
-              <button ngbDropdownItem (click)="editarJanela(i)">
-                <i [attr.aria-hidden]="'false'" style="margin-left: 4px; margin-bottom: 2px" class="fas fa-edit"></i>
-              </button>
-              <button ngbDropdownItem (click)="removerJanela(i)">
-                <i [attr.aria-hidden]="'false'" class="fas fa-trash"></i>
-              </button>
+            <div ngbDropdownMenu>
+              <button ngbDropdownItem (click)="editarJanela(i)">Editar nome</button>
+              <button ngbDropdownItem (click)="removerJanela(i)" [disabled]="i == 0">Remover</button>
             </div>
           </div>
         </div>
-      </div>
-    </div>
-    <div class="addJanela" *ngIf="windows.length < windows_limit" (click)="addJanela()"><b>+</b></div>
-  </div>
-  <div id="abaixoDaJanela">
-
-    <app-those-subareas (subareaEmitter)="throwSubarea($event)"></app-those-subareas>
-
-    <div *ngIf="enable" style="display: flex; margin-right: 20px; align-items: center">
-      <div id="template" (click)="openTemplates()">
-        <i [attr.aria-hidden]="'false'" class="fas fa-cubes"></i>
-      </div>
-      <div id="regras" (click)="openInfo()">
-        <i [attr.aria-hidden]="'false'" class="fas fa-info-circle"></i>
-      </div>
-      <div id="terminal" (click)="openChangeSubarea()">
-        <i [attr.aria-hidden]="'false'" class="fas fa-th-large"></i>
-      </div>
-      <div id="code" (click)="openVisualStudio()">
-        <i [attr.aria-hidden]="'false'" class="fas fa-code"></i>
+        <button type="button" class="tab-add" *ngIf="windows.length < windows_limit" (click)="addJanela()" aria-label="Nova janela">+</button>
       </div>
     </div>
   </div>
-  <div id="ocupation">
-    
-      <div *ngIf="subarea != undefined" style="min-width: 325px;" [ngClass]="{'noPaddingTop': subarea.estilo == 2}">
-        <app-ocupacao-list *ngIf="subarea.estilo == 3" [subarea]="subarea"></app-ocupacao-list>
-        <app-ocupacao-geral *ngIf="subarea.estilo == 1"></app-ocupacao-geral>
-        <app-ocupacao-nominal *ngIf="subarea.estilo == 2"></app-ocupacao-nominal>
-      </div>
+  <div class="toolbar__end">
+    <ng-content select="[toolbarEnd]"></ng-content>
   </div>
 </div>
+
+<ng-container *ngIf="windows">
+  <div class="subbar">
+    <app-those-subareas (subareaEmitter)="throwSubarea($event)"></app-those-subareas>
+
+    <div class="tools" *ngIf="enable">
+      <button type="button" class="mym-icon-btn" (click)="openTemplates()" aria-label="Templates" title="Templates">
+        <i aria-hidden="true" class="fas fa-cubes"></i>
+      </button>
+      <button type="button" class="mym-icon-btn" (click)="openInfo()" aria-label="Regras da janela" title="Regras da janela">
+        <i aria-hidden="true" class="fas fa-info-circle"></i>
+      </button>
+      <button type="button" class="mym-icon-btn" (click)="openChangeSubarea()" aria-label="Tipo das subáreas" title="Tipo das subáreas">
+        <i aria-hidden="true" class="fas fa-th-large"></i>
+      </button>
+      <button type="button" class="mym-icon-btn" (click)="openVisualStudio()" aria-label="Abrir no editor" title="Abrir no editor">
+        <i aria-hidden="true" class="fas fa-code"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="board">
+    <section class="board__main" *ngIf="subarea != undefined">
+      <app-ocupacao-list *ngIf="subarea.estilo == 3" [subarea]="subarea"></app-ocupacao-list>
+      <app-ocupacao-geral *ngIf="subarea.estilo == 1"></app-ocupacao-geral>
+      <app-ocupacao-nominal *ngIf="subarea.estilo == 2"></app-ocupacao-nominal>
+    </section>
+    <app-task-summary class="board__side" *ngIf="enable && subarea?.estilo != 3"></app-task-summary>
+  </div>
+</ng-container>

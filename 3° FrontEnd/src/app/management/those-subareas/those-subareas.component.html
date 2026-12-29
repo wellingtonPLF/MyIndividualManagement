@@ -1,49 +1,32 @@
-<div *ngIf="subareas" style="display: flex; margin-left: 20px; align-items: center">
-  <div style="margin-right: 10px; font-size: 15px">
-    <b>-</b>&nbsp;&nbsp;&nbsp;{{templateName}}&nbsp;&nbsp;&nbsp;<b>-</b>
+<div *ngIf="subareas" class="subareas">
+  <span class="template-name">Template · {{templateName}}</span>
+
+  <div class="pills" role="tablist" aria-label="Subáreas">
+    <div *ngFor="let subarea of subareas; let i = index; trackBy: trackByEntity" class="pill" [class.is-active]="index == i">
+      <button type="button" role="tab" class="pill__btn" [attr.aria-selected]="index == i" (click)="enviarSubarea(i)">{{subarea.nome}}</button>
+      <ng-container *ngIf="index == i">
+        <button type="button" class="pill__icon" (click)="editarSubarea(i)" [attr.aria-label]="'Editar subárea ' + subarea.nome">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg>
+        </button>
+        <button type="button" class="pill__icon" *ngIf="i != 0" (click)="deleteSubarea(i)" [attr.aria-label]="'Remover subárea ' + subarea.nome">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        </button>
+      </ng-container>
+    </div>
+    <button type="button" class="pill-add" *ngIf="subareas.length < subareas_limit" (click)="addSubarea()" aria-label="Nova subárea">+</button>
   </div>
 
-  <div id="subareaDesktop">
-    <div style="display: flex" *ngFor="let subarea of subareas; let i = index; trackBy: trackByEntity">
-      <div style="display: flex; cursor: pointer; margin-left: 5px">
-        <div (click)="editarSubarea(i)" class="right-left left"
-             [ngClass]="{'right-left': true, 'left': true,'selected': index == i}">
-            <span id="span1">
-              <div class="out"></div>
-              <div class="in"></div>
-            </span>
-        </div>
-        <div (click)="enviarSubarea(i)"
-             [ngClass]="{'subarea': true, 'selected': index == i}">{{subarea.nome}}</div>
-        <div (click)="deleteSubarea(i)"
-             [ngClass]="{'right-left': true, 'right': true, 'selected': index == i}">
-            <span id="span2">
-              <div class="out"></div>
-              <div class="in"></div>
-            </span>
-        </div>
-      </div>
-    </div>
-    <div style="margin-left: 5px; margin-bottom: 2px; cursor:pointer;" *ngIf="subareas.length < subareas_limit" (click)="addSubarea()"><b>+</b></div>
-  </div>
-
-  <div id="subareaMobile">
-    <div (click)="editarSubarea()" class="right-left left selected">
-        <span id="span1">
-          <div class="out"></div>
-          <div class="in"></div>
-        </span>
-    </div>
-    <select name="select" class="subarea selected" style="border: unset;" [ngModel]="selectedSubarea" (ngModelChange)="selectedSubarea = $event; enviarSubarea()">
-      <option *ngFor="let subarea of subareas; let i = index" [ngValue]="subarea">{{subarea.nome}}</option>
+  <div class="mobile">
+    <label class="sr-only" for="subarea-select">Subárea</label>
+    <select id="subarea-select" [ngModel]="selectedSubarea" (ngModelChange)="selectedSubarea = $event; enviarSubarea()">
+      <option *ngFor="let subarea of subareas" [ngValue]="subarea">{{subarea.nome}}</option>
     </select>
-    <div (click)="deleteSubarea()" class="right-left right selected">
-        <span id="span2">
-          <div class="out"></div>
-          <div class="in"></div>
-        </span>
-    </div>
-    <div style="margin-left: 5px; margin-bottom: 2px; cursor:pointer;" *ngIf="subareas.length < subareas_limit" (click)="addSubarea()"><b>+</b></div>
+    <button type="button" class="pill__icon" (click)="editarSubarea()" aria-label="Editar subárea">
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg>
+    </button>
+    <button type="button" class="pill__icon" (click)="deleteSubarea()" aria-label="Remover subárea">
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+    </button>
+    <button type="button" class="pill-add" *ngIf="subareas.length < subareas_limit" (click)="addSubarea()" aria-label="Nova subárea">+</button>
   </div>
 </div>
-

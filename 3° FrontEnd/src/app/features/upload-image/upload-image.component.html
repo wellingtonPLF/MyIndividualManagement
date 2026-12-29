@@ -1,11 +1,11 @@
-<input type="file" (change)="onFileSelected($event)" style="display: none" #pickFile>
+<input type="file" accept="image/*" (change)="onFileSelected($event)" class="sr-only" #pickFile tabindex="-1" aria-hidden="true">
 
-<div *ngIf="usuario != undefined; else noUser"
-     (click)="pickFile.click()" class="imagemUser">
-  <img *ngIf="url != undefined || url != null" [src]="url" style="width: 194px; height: 194px;">
-  <div *ngIf="url == undefined || url == null">+</div>
-</div>
+<button *ngIf="usuario != undefined; else noUser" type="button" class="avatar"
+        (click)="pickFile.click()" aria-label="Trocar foto de perfil">
+  <img *ngIf="url" [src]="url" alt="">
+  <span *ngIf="!url" aria-hidden="true">+</span>
+</button>
 
 <ng-template #noUser>
-  <div class="imagemUser">+</div>
+  <span class="avatar" aria-hidden="true">+</span>
 </ng-template>

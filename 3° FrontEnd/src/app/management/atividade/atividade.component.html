@@ -1,21 +1,25 @@
-<div>
-  <div *ngFor="let atividade of atividades; let i = index; trackBy: trackByEntity">
-    <div style="display: flex">
-      <div class="atividade" (click)="enviarAtividades(i)"
-           [ngClass]="{'changeColor': index == i}">{{atividade.nome}}
-      </div>
-      <div class="row">
-        <div class="col">
-          <div ngbDropdown class="d-inline-block">
-            <button class="btn btn-outline-primary" id="dropdownBasic1" ngbDropdownToggle></button>
-            <div ngbDropdownMenu aria-labelledby="dropdownBasic1">
-              <button ngbDropdownItem (click)="removerAtividade(i)">Remover</button>
-              <button ngbDropdownItem (click)="atualizarNome(i)">Editar</button>
-            </div>
-          </div>
+<nav class="activities" aria-label="Atividades">
+  <div class="activities__head">
+    <h2>Atividades</h2>
+    <button type="button" class="mym-icon-btn add-btn" (click)="addAtividade()" aria-label="Nova atividade"
+            [disabled]="atividades && atividades.length >= activity_limit">+</button>
+  </div>
+
+  <ul class="activities__list">
+    <li *ngFor="let atividade of atividades; let i = index; trackBy: trackByEntity" class="activity" [class.is-active]="index == i">
+      <button type="button" class="activity__name" (click)="enviarAtividades(i)" [attr.aria-current]="index == i ? 'true' : null">
+        {{atividade.nome}}
+        <span class="activity__count">{{atividade.janelas.length || 0}} {{atividade.janelas.length == 1 ? 'janela' : 'janelas'}}</span>
+      </button>
+      <div ngbDropdown placement="bottom-end" container="body" class="activity__menu">
+        <button type="button" class="mym-icon-btn no-caret" ngbDropdownToggle [attr.aria-label]="'Opções de ' + atividade.nome">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="12" cy="19" r="1.8"></circle></svg>
+        </button>
+        <div ngbDropdownMenu>
+          <button ngbDropdownItem (click)="atualizarNome(i)">Editar nome</button>
+          <button ngbDropdownItem (click)="removerAtividade(i)" [disabled]="i == 0">Remover</button>
         </div>
       </div>
-    </div>
-  </div>
-  <button class="add" mat-raised-button color="primary" (click)="addAtividade()">+</button>
-</div>
+    </li>
+  </ul>
+</nav>

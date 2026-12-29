@@ -1,51 +1,19 @@
-<div id="myCarousel">
-  <!-- Left Button-->
-  <button mat-icon-button (click)="left()">
-    <i [attr.aria-hidden]="'false'" class="fas fa-caret-left"></i>
-  </button>
-  <!--carousel body -->
-  <div class="containerItens" *ngIf="lista != undefined">
-    <!-- [Item] [Item] [Item] [Item] -->
-    <div class="displayWrap" *ngFor="let paginas of pagesArr; let i = index">
-      <div *ngFor="let range of itemsArr; let j = index"
-           (click)="show((i * qntItens) + j)"
-           [ngClass]="{'todayItem-border': borderDate(lista[(i * qntItens) + j]), 
-            'containerItem-border': !borderDate(lista[(i * qntItens) + j]),
-            'counteiner-item': escolhido == i, 'displayNone': escolhido != i}">
-        <div>{{lista[(i * qntItens) + j].nome}}</div></div>
-    </div>
-    <!-- [Item] [Item] [ADD] [Null] -->
-    <div class="displayWrap" *ngIf="(resto) != 0; else elseBlock">
-      <div *ngFor="let paginas of restoArr; let i = index;"
-           (click)="show(multiplo() +i)"
-           [ngClass]="{'todayItem-border': borderDate(lista[multiplo() + i]), 
-            'containerItem-border': !borderDate(lista[multiplo() + i]),
-            'counteiner-item': escolhido == pages, 'displayNone': escolhido != pages}">
-        <div>{{lista[multiplo() + i].nome}}</div>
-      </div>
-      <div [ngClass]="{'containerItem-border': true, 'counteiner-item':  escolhido == pages, 
-          'displayNone': escolhido != pages}"
-           (click)="add()" class="plusplus" *ngIf="dificuldade != 'any'"> + </div>
-      <div *ngFor="let paginas of fillerArr;" style="border-style: dashed;"
-           [ngClass]="{'containerItem-border': true, 'counteiner-item': escolhido == pages, 
-           'displayNone': escolhido != pages}">
-      </div>
-    </div>
-    <!-- [ADD] [Null] [Null] [Null]-->
-    <ng-template #elseBlock>
-      <div class="displayWrap">
-        <div [ngClass]="{'containerItem-border': true, 'counteiner-item': escolhido == pages, 
-            'displayNone': escolhido != pages}"
-             (click)="add()" class="plusplus" *ngIf="dificuldade != 'any'"> + </div>
-        <div *ngFor="let paginas of fillerArr;" style="border-style: dashed;"
-             [ngClass]="{'containerItem-border': true, 'counteiner-item': escolhido == pages, 
-             'displayNone': escolhido != pages}">
-        </div>
-      </div>
-    </ng-template>
+<div class="lane">
+  <div class="lane__label" *ngIf="laneLabel">
+    <span class="dot" [style.background]="laneColor" aria-hidden="true"></span>
+    <h3>{{laneLabel}}</h3>
+    <span class="muted">· {{laneTime}} por tarefa</span>
   </div>
- <!-- Right Button-->
-  <button mat-icon-button (click)="right()">
-    <i [attr.aria-hidden]="'false'" class="fas fa-caret-right"></i>
-  </button>
+
+  <div class="grid" *ngIf="lista != undefined">
+    <button type="button" *ngFor="let card of cards; let i = index; trackBy: trackByIndex"
+            class="card" [class.is-today]="card.today" (click)="show(i)">
+      <span class="card__name">{{card.nome}}</span>
+      <span class="card__meta" *ngIf="card.meta">{{card.meta}}</span>
+      <span class="status status--{{card.status}}" *ngIf="card.status">
+        <span aria-hidden="true">{{card.icon}}</span> {{card.statusLabel}}
+      </span>
+    </button>
+    <button type="button" class="card card--add" *ngIf="dificuldade != 'any'" (click)="add()">+ {{addLabel}}</button>
+  </div>
 </div>

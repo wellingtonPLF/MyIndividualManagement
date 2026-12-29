@@ -1,21 +1,21 @@
-<div id="ocupationList">
-  <div *ngFor="let ocupacao of ocupacoes; let i = index; trackBy: trackByEntity" #myDiv>
-    <div class="ocupacao"
-         [ngClass]="{'pendente': ocupacao.classes[0].nome == 'Pendentes',
-         'indefinido': ocupacao.classes[0].nome == 'Indefinidos'}">
-      <div style="display:flex;">
-        <div class="icon" (click)="showClasse(i)"><i [attr.aria-hidden]="'false'" class="fas fa-angle-down"></i></div>
-        <div class="ocupacaoNome">
-          <b>-</b>&nbsp;&nbsp;&nbsp;
-          <input [(ngModel)]="ocupacao.classes[0].nome"  maxlength="15" size="11" spellcheck="false" disabled>
-          <b>-</b>&nbsp;&nbsp;&nbsp;</div>
+<div class="occupations">
+  <article *ngFor="let ocupacao of ocupacoes; let i = index; trackBy: trackByEntity" class="occ" #myDiv
+           [class.occ--warn]="ocupacao.classes[0].nome == 'Pendentes'" [class.occ--muted]="ocupacao.classes[0].nome == 'Indefinidos'">
+    <header class="occ__head">
+      <div class="occ__title">
+        <button type="button" class="occ__toggle" (click)="showClasse(i)" [attr.aria-expanded]="show == i"
+                [attr.aria-label]="(show == i ? 'Recolher ' : 'Abrir ') + ocupacao.classes[0].nome">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" [class.is-open]="show == i"><path d="M9 6l6 6-6 6"></path></svg>
+        </button>
+        <h2 class="occ__heading">{{ocupacao.classes[0].nome}}</h2>
+        <span class="count" *ngIf="lista[i] != undefined">{{lista[i].length}}</span>
       </div>
-    </div>
-    <div *ngIf="lista[i] != undefined;" [hidden]="show != i" style="background-color: #efefef">
-      <app-carousel *ngIf="lista[i].length > 0; else nothingTo" [qntItens]=qntItens [dificuldade]="'any'" [objeto]="lista[i]" (changed)="reload()"></app-carousel>
+    </header>
+    <div class="occ__body" *ngIf="lista[i] != undefined" [hidden]="show != i">
+      <app-carousel *ngIf="lista[i].length > 0; else nothingTo" [qntItens]="qntItens" [dificuldade]="'any'" [objeto]="lista[i]" (changed)="reload()"></app-carousel>
       <ng-template #nothingTo>
-        <div class="colorType">Nothing to Render</div>
+        <p class="empty">Nada por aqui.</p>
       </ng-template>
     </div>
-  </div>  
+  </article>
 </div>

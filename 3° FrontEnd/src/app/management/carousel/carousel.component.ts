@@ -18,7 +18,16 @@ import {Casual} from "../../shared/model/casual";
 import {TaskProjectComponent} from "../task-project/task-project.component";
 import { RegistryStore } from 'src/app/shared/ngRx/registryStore';
 import { DataService } from 'src/app/shared/service/data.service';
-import { trackByEntity } from 'src/app/shared/utils/track-by';
+import { trackByEntity, trackByIndex } from 'src/app/shared/utils/track-by';
+
+export interface CarouselCard {
+  nome: string;
+  meta?: string;
+  today?: boolean;
+  status?: string;
+  icon?: string;
+  statusLabel?: string;
+}
 
 @Component({
   selector: 'app-carousel',
@@ -48,6 +57,22 @@ export class CarouselComponent implements OnInit {
   restoArr: Array<undefined> = [];
   fillerArr: Array<undefined> = [];
   private today: string = '';
+
+  // View model of the cards (computed in paginas(), not on every change detection).
+  cards: Array<CarouselCard> = [];
+  laneLabel?: string;
+  laneColor?: string;
+  laneTime?: string;
+  addLabel: string = 'Nova tarefa';
+  readonly trackByIndex = trackByIndex;
+  private static readonly LANE_COLORS: { [key: string]: string } = {
+    easy: '#1D5FD6', medium: '#0F7B5F', hard: '#B4540E', extreme: '#7A3EB8'
+  };
+  private static readonly STATUS: { [key: string]: { status: string, icon: string, statusLabel: string } } = {
+    success: { status: 'done', icon: '✓', statusLabel: 'Feita' },
+    problem: { status: 'problem', icon: '✕', statusLabel: 'Problema' },
+    undone: { status: 'todo', icon: '○', statusLabel: 'A fazer' }
+  };
   private objetoKey?: string;
 
   constructor(public classeService: ClasseService,
@@ -62,6 +87,11 @@ export class CarouselComponent implements OnInit {
     // Reset it too: once set to 0 it used to stay 0 even after the difficulty changed.
     this.showAdd = this.dificuldade == 'any' ? 0 : 1;
     this.today = this.todayString();
+    const isTaskLane = this.objeto?.objectType == 'Classe' && this.dificuldade && this.dificuldade != 'any';
+    this.laneLabel = isTaskLane ? this.dificuldade : undefined;
+    this.laneColor = CarouselComponent.LANE_COLORS[this.dificuldade] ?? '#5B6472';
+    this.laneTime = TaskFactory.definirTempo(this.dificuldade).slice(0, 2).replace(/^0/, '') + 'h';
+    this.addLabel = this.objeto?.objectType == 'Ocupacao' ? 'Nova classe' : 'Nova tarefa';
     // Keep the current page when the same entity is refreshed (it is re-fetched after every edit);
     // go back to the first page only when a different entity is shown.
     const key = this.objeto?.objectType ? `${trackByEntity(0, this.objeto)}:${this.dificuldade}:${this.subareaTipo}` : 'list';
@@ -256,6 +286,7 @@ export class CarouselComponent implements OnInit {
           result.data = this.normalizeDate(result.data);
           if (this.isListMode()) {
             this.lista.splice(index, 1, result)
+            this.paginas()
             this.changed.emit();
           }
           else if(result.etiqueta == 'success'){
@@ -264,6 +295,7 @@ export class CarouselComponent implements OnInit {
           }
           else{
             this.lista.splice(index, 1, result)
+            this.paginas()
           }
         }
       );
@@ -298,6 +330,7 @@ export class CarouselComponent implements OnInit {
             // undated task (e.g. only changing its etiqueta) made it vanish from "Minhas Tarefas"
             // and "Indefinidos" until the next reload. Keep it and let the parent re-evaluate.
             this.lista.splice(index, 1, result)
+            this.paginas()
             this.changed.emit();
             return;
           }
@@ -307,7 +340,8 @@ export class CarouselComponent implements OnInit {
             this.paginas()
           }
           else{
-            this.lista.splice(index, 1, result)            
+            this.lista.splice(index, 1, result)
+            this.paginas()
           }
           await this.saveCasual(this.syncCasual(original, result));
         }
@@ -340,6 +374,7 @@ export class CarouselComponent implements OnInit {
     dialogRef.componentInstance.updateClick.subscribe(
       result => {
         this.lista.splice(index, 1, result)
+        this.paginas()
       }
     );
 
@@ -353,6 +388,31 @@ export class CarouselComponent implements OnInit {
   }
 
   // ---------------------------------------------------------------------------------------------------
+
+  private toCard(item: any): CarouselCard {
+    if (item == undefined) {
+      return { nome: '' };
+    }
+    if (item.objectType == 'Classe') {
+      const open = (item.casual ?? []).filter((t: any) => t.etiqueta != 'success').length + (item.projeto ?? []).filter((t: any) => t.etiqueta != 'success').length;
+      return { nome: item.nome, meta: `${open} ${open == 1 ? 'tarefa aberta' : 'tarefas abertas'}` };
+    }
+    const status = CarouselComponent.STATUS[item.etiqueta] ?? CarouselComponent.STATUS['undone'];
+    const today = this.borderDate(item);
+    return { nome: item.nome, meta: today ? 'Hoje' : this.formatDate(item.data), today, ...status };
+  }
+
+  private formatDate(data: any): string {
+    if (data == null || data === '') {
+      return 'Sem data';
+    }
+    const match = typeof data == 'string' ? data.match(/^(\d{4})-(\d{2})-(\d{2})/) : null;
+    const date = match ? new Date(+match[1], +match[2] - 1, +match[3]) : new Date(data);
+    if (isNaN(date.getTime())) {
+      return 'Sem data';
+    }
+    return date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace('.', '');
+  }
 
   private todayString(): string {
     const today = new Date()
@@ -408,6 +468,7 @@ export class CarouselComponent implements OnInit {
       this.itemsArr = this.counter(this.qntItens);
       this.restoArr = this.counter(this.resto);
       this.fillerArr = this.counter(Math.max(0, this.qntItens - this.resto - this.showAdd));
+      this.cards = this.lista.map(item => this.toCard(item));
       // After removals (or a refresh with fewer items) the current page may no longer exist.
       const maxPage = this.maxPage();
       if (this.escolhido > maxPage) {

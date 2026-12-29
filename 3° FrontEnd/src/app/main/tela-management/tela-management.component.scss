@@ -1,149 +1,25 @@
-#management{
-  display: flex;
-  position: relative;
-  height: 100vh;
-  width: 100%;
-  background-color: white;
+:host { display: block; }
+
+.shell { display: flex; min-height: 100vh; background: var(--mym-ground); font-family: var(--mym-font); color: var(--mym-ink); position: relative; }
+
+.sidebar {
+  flex: 0 0 248px; box-sizing: border-box; background: var(--mym-surface); border-right: 1px solid var(--mym-border);
+  padding: 24px 16px; display: flex; flex-direction: column; gap: 28px;
+  &.is-hidden { display: none; }
 }
-// ---------------------------------------------------------------------------------
+.profile { display: flex; align-items: center; gap: 12px; padding: 0 8px; }
+.profile__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.profile__name { font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile__sub { font-size: 13px; color: var(--mym-subtle); }
 
-$leftWidth: 200px;
+.sidebar__footer { margin-top: auto; display: flex; flex-direction: column; gap: 4px; }
+.side-link { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 10px; color: var(--mym-ink-2); font-size: 14px; text-decoration: none; cursor: pointer;
+  &:hover { background: var(--mym-border-soft); color: var(--mym-ink); } }
 
-#leftSide {
-  height: 100%;
-  background-color: white;
-  z-index: 12;
-  border: #1976d2 solid 3px;
-  border-right: unset;
-  width: $leftWidth;
+.content { flex: 1 1 auto; min-width: 0; padding: 24px 32px 40px; box-sizing: border-box; }
+.timer-icon { display: flex; align-items: center; color: var(--mym-accent); }
 
-  .top-left{
-    display: flex;
-    height: 200px;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    border-bottom: #1976d2 solid 3px;
-    
-    img{
-      border-radius: 100%;
-      width: 100px;
-      height: 100px;
-    }
-  }
-
-  .middle-left{
-    border-bottom: #1976d2 solid 3px;
-    display: flex;
-    height: 40px;
-    justify-content: center;
-    align-items: center;
-    border-top: none;
-  }
-
-  .bottom-left{
-    display: flex;
-    justify-content: center;
-    border-top: transparent;
-  }
-}
-// ---------------------------------------------------------------------------------
-
-#hideLeft {
-  display: flex;
-  cursor: pointer;
-  position: absolute;   
-  top: 0;
-  z-index: 15;
-  background-color: white;
-  border: #1976d2 solid 3px;
-}
-
-// ---------------------------------------------------------------------------------
-#rightSide {
-  width: calc(100% - 200px);
-  border-left: #1976d2 solid 3px;
-
-  $topRight_Height: 70px;
-  .top-right{
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    height: $topRight_Height;
-    border-top: #1976d2 solid 3px;
-    border-right: #1976d2 solid 3px;
-    
-    > div:first-child {
-      display: flex; 
-      flex-direction: column;
-
-      > button:first-child {
-        width: 40px;
-        height: 30px;
-        margin-top: 8px;
-      }
-    }
-
-    #exitButton{
-      transform: scale(1.1);
-      color: #d21969;
-      background-color: transparent;
-      border: none;
-      height: 29px; 
-      width: 40px;
-    }    
-
-    #timerIcon {
-      display: flex;
-      align-items: center;
-      color: #02AAC9; 
-      transform: scale(1.15);
-      height: 40px;
-      margin-right: 30px;
-    }
-  }
-  
-  .bottom-right {
-    height: calc(100% - #{$topRight_Height});
-    border-bottom: #1976d2 solid 3px;
-    border-right: #1976d2 solid 3px;
-    min-height: 400px;
-
-    button{
-      margin: 10px 0px 0px 10px;
-    }
-  }
-}
-
-@media screen and (max-width: 645px) {
-  #leftSide {
-    position: absolute;
-  }
-
-  #rightSide {
-    width: 100%;
-  }
-}
-
-@media screen and (max-width: 642px) {
-  .top-right {
-    align-items: flex-start !important;
-
-    > div:first-child {
-      flex-direction: row !important;
-    }
-
-    button:first-child {
-      margin-top: 1px;
-    }
-
-    button{
-      margin-right: 8px !important;
-    }
-
-    #exitButton{
-      height: 40px !important;
-      margin-right: 12px !important;
-    } 
-  }
+@media (max-width: 645px) {
+  .sidebar { position: absolute; z-index: 20; top: 0; bottom: 0; left: 0; box-shadow: 0 16px 40px rgba(17,24,39,0.25); }
+  .content { padding: 16px; }
 }

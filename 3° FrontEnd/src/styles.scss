@@ -1,7 +1,53 @@
 /* You can add global styles to this file, and also import other style files */
 
+// ---- Design tokens (redesign) ----------------------------------------------------
+:root {
+  --mym-ground: #F5F6F8;
+  --mym-surface: #FFFFFF;
+  --mym-surface-2: #FAFBFC;
+  --mym-ink: #111827;
+  --mym-ink-2: #374151;
+  --mym-muted: #4B5563;
+  --mym-subtle: #5B6472;
+  --mym-border: #E3E6EB;
+  --mym-border-soft: #EEF0F3;
+  --mym-border-dashed: #C9CED6;
+  --mym-accent: #1D5FD6;
+  --mym-accent-strong: #164BAA;
+  --mym-accent-soft: #E8F0FD;
+  --mym-warn: #8A3F08;
+  --mym-warn-soft: #FDF0E6;
+  --mym-easy: #1D5FD6;
+  --mym-medium: #0F7B5F;
+  --mym-hard: #B4540E;
+  --mym-extreme: #7A3EB8;
+  --mym-font: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mym-font-display: "Space Grotesk", Inter, sans-serif;
+}
+
 html, body { height: 100%; }
-body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
+// `html body`: Bootstrap is loaded after this file and would override a plain `body` rule.
+html body { margin: 0; font-family: var(--mym-font); color: var(--mym-ink); background: var(--mym-ground); }
+
+// Shared building blocks
+.mym-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 18px; border-radius: 10px; box-sizing: border-box;
+  font: 600 15px/1 var(--mym-font); text-decoration: none; cursor: pointer;
+  border: 1px solid transparent; background: transparent; color: var(--mym-ink);
+  &:focus-visible { outline: 2px solid var(--mym-accent); outline-offset: 2px; }
+}
+.mym-btn--primary { background: var(--mym-accent); color: #FFFFFF; &:hover { background: var(--mym-accent-strong); } }
+.mym-btn--outline { background: var(--mym-surface); border-color: #D5D9E0; &:hover { border-color: var(--mym-muted); } }
+.mym-btn--ghost:hover { background: var(--mym-border-soft); }
+.mym-icon-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; border-radius: 10px; border: none; background: transparent;
+  color: var(--mym-muted); cursor: pointer; font-size: 16px;
+  &:hover { background: var(--mym-border-soft); color: var(--mym-ink); }
+  &:focus-visible { outline: 2px solid var(--mym-accent); outline-offset: 2px; }
+}
+.mym-card { background: var(--mym-surface); border: 1px solid var(--mym-border); border-radius: 16px; }
 button:focus {
   outline: unset;
 }
