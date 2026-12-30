@@ -122,6 +122,7 @@ export class CarouselComponent implements OnInit {
     }  
   }
 
+  // `objeto` comes from the NgRx store, which freezes it: never mutate its lists, replace them.
   refatorarLista(list: Array<Task> | undefined): Array<Task>{
     return (list ?? []).filter( (item: Task) => item.dificuldade == this.dificuldade && item.etiqueta != 'success')
   }
@@ -220,7 +221,7 @@ export class CarouselComponent implements OnInit {
             this.projetoService.inserir(task).subscribe(
               it => {
                 this.lista.push(it)
-                this.objeto.projeto.push(it)
+                this.objeto = {...this.objeto, projeto: [...(this.objeto.projeto ?? []), it]};
                 this.paginas()
                 if(this.resto == 0){
                   this.right()
@@ -238,7 +239,7 @@ export class CarouselComponent implements OnInit {
             this.casualService.inserir(task).subscribe(
               it => {
                 this.lista.push(it)
-                this.objeto.casual.push(it)
+                this.objeto = {...this.objeto, casual: [...(this.objeto.casual ?? []), it]};
                 this.paginas()
                 if(this.resto == 0){
                   this.right()
