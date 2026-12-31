@@ -39,6 +39,13 @@ public class JanelaService {
 	   return this.janelaRepository.save(janela);
    }
    
+   @Transactional
+   public void reordenar(List<Long> ids) {
+	   for (int ordem = 0; ordem < ids.size(); ordem++) {
+		   this.janelaRepository.atualizarOrdem(ids.get(ordem), ordem);
+	   }
+   }
+   
    public void apagar(Long idjanela) {
 	   this.janelaRepository.deleteById(idjanela);
    }

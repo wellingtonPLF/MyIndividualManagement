@@ -3,8 +3,10 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TimeZone;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.jackson.Jackson2ObjectMapperBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
@@ -34,6 +36,15 @@ public class AppConfig {
                .allowedMethods("GET", "POST", "PUT", "DELETE");
            }
        };
+   }
+   
+   /**
+    * Jackson reads a date without time ("2027-01-15") as midnight UTC, but it is saved in the time zone
+    * of the server: in Brazil every save of an activity, window, subarea... moved its tasks one day back.
+    */
+   @Bean
+   public Jackson2ObjectMapperBuilderCustomizer jsonTimeZone() {
+	   return builder -> builder.timeZone(TimeZone.getDefault());
    }
    
    @Bean

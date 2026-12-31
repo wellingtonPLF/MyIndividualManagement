@@ -16,6 +16,10 @@ public interface JanelaRepository extends JpaRepository<Janela, Long> {
 
 	public List<Janela> findByNome(String nome);
 	
+	@Modifying
+	@Query("UPDATE Janela e SET e.ordem = ?2 WHERE e.idjanela = ?1")
+	void atualizarOrdem(Long idjanela, Integer ordem);
+	
 	@Query("SELECT coalesce(max(j.idjanela), 0) FROM Janela j")
 	Long findMaxId();
 	

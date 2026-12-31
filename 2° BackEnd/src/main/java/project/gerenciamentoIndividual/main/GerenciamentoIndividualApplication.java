@@ -26,7 +26,7 @@ public class GerenciamentoIndividualApplication {
 	        String music = "..\\..\\..\\beeps\\HoraDoShowPorra.wav";
 	        AudioInputStream inputStream = AudioSystem.getAudioInputStream(getClass().getResource(music));
 	        clip.open(inputStream);
-	        clip.start(); 
+//	        clip.start(); 
 	      } catch (Exception e) {
 	        System.err.println("disable beep: " + e.getMessage());
 	      }

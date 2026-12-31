@@ -49,6 +49,20 @@ public class SubareaController {
        return this.subareaService.inserirOuAtualizar(subarea);
    }
    
+   // Body: the ids in their new order. Only `ordem` is written.
+   @PreAuthorize("permitAll()")
+   @PutMapping("/subarea/ordem")
+   public void reordenar(@RequestBody List<Long> ids){
+       this.subareaService.reordenar(ids);
+   }
+   
+   // Only `estilo` and `tipo` are written; the occupations and tasks are not touched.
+   @PreAuthorize("permitAll()")
+   @PutMapping("/subarea/{idsubarea}/estilo")
+   public void atualizarEstilo(@PathVariable("idsubarea") Long idsubarea, @RequestBody Subarea subarea){
+       this.subareaService.atualizarEstilo(idsubarea, subarea.getEstilo(), subarea.getTipo());
+   }
+   
    @PreAuthorize("permitAll()")
    @PutMapping("/subarea/{idsubarea}")
    public Subarea atualizarSubarea(@RequestBody Subarea subarea){

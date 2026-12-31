@@ -55,6 +55,13 @@ public class JanelaController {
        return this.janelaService.inserirOuAtualizar(janela);
    }
    
+   // Body: the ids in their new order. Only `ordem` is written.
+   @PreAuthorize("permitAll()")
+   @PutMapping("/janela/ordem")
+   public void reordenar(@RequestBody List<Long> ids){
+       this.janelaService.reordenar(ids);
+   }
+   
    @PreAuthorize("permitAll()")
    @PutMapping("/janela/{idjanela}")
    public Janela atualizarJanela(@RequestBody Janela janela){
