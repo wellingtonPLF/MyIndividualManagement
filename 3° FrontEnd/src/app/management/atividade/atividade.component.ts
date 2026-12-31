@@ -124,7 +124,9 @@ export class AtividadeComponent implements OnInit {
 
   removerAtividade(index: number): void{
     if(index != 0){
-      let dialogRef = this.dialog.open(RemovalScreenDialogComponent);
+      let dialogRef = this.dialog.open(RemovalScreenDialogComponent, {
+      data: { title: `Excluir a atividade "${this.atividades[index].nome}"?`, message: 'As janelas e tarefas dela também serão excluídas. Esta ação não pode ser desfeita.' }
+    });
 
       dialogRef.componentInstance.deleteClick.subscribe(
         _ => {

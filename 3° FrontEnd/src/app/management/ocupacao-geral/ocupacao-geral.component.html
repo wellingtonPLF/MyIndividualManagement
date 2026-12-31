@@ -17,7 +17,32 @@
       </div>
     </header>
     <div class="occ__body" [hidden]="show != i">
-      <app-carousel [objeto]="ocupacao" [qntItens]="qntItens"></app-carousel>
+      <section *ngFor="let classe of ocupacao.classes; let j = index; trackBy: trackByEntity" class="classe">
+        <header class="classe__head">
+          <div class="occ__title">
+            <button type="button" class="occ__toggle classe__toggle" (click)="toggleClasse(ocupacao, classe)" [attr.aria-expanded]="isClasseOpen(ocupacao, classe)"
+                    [attr.aria-label]="(isClasseOpen(ocupacao, classe) ? 'Recolher ' : 'Abrir ') + classe.nome">
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" [class.is-open]="isClasseOpen(ocupacao, classe)"><path d="M9 6l6 6-6 6"></path></svg>
+            </button>
+            <input class="classe__name" [ngModel]="classe.nome" maxlength="12" (keyup)="saveClasse($event, i, classe)"
+                   spellcheck="false" [attr.aria-label]="'Nome da classe ' + (j + 1)">
+            <span class="muted">{{openTasks(classe)}} {{openTasks(classe) == 1 ? 'tarefa aberta' : 'tarefas abertas'}}</span>
+          </div>
+          <div class="occ__actions">
+            <button type="button" class="mym-icon-btn" (click)="infoClasse(classe)" [attr.aria-label]="'Informações da classe ' + classe.nome">
+              <i aria-hidden="true" class="fas fa-info-circle"></i>
+            </button>
+            <button type="button" class="mym-icon-btn" *ngIf="j != 0" (click)="removerClasse(i, classe)" [attr.aria-label]="'Remover classe ' + classe.nome">
+              <i aria-hidden="true" class="fas fa-times"></i>
+            </button>
+          </div>
+        </header>
+        <div class="classe__body" [hidden]="!isClasseOpen(ocupacao, classe)">
+          <app-carousel *ngFor="let lane of lanes" [qntItens]="qntItens" [dificuldade]="lane" [subareaTipo]="subarea.tipo"
+                        [objeto]="classe" [classes]="ocupacao.classes" (objetoChange)="replaceClasse(i, $event)"></app-carousel>
+        </div>
+      </section>
+      <button type="button" class="add-occ" *ngIf="subarea.tipo != 'projeto'" (click)="addClasse(i)">+ Nova classe</button>
     </div>
   </article>
   <button type="button" class="add-occ" *ngIf="ocupacoes && ocupacoes.length < ocupations_limit" (click)="addOcupacao()">+ Nova ocupação</button>

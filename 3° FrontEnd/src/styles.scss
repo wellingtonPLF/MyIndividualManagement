@@ -47,6 +47,26 @@ html body { margin: 0; font-family: var(--mym-font); color: var(--mym-ink); back
   &:hover { background: var(--mym-border-soft); color: var(--mym-ink); }
   &:focus-visible { outline: 2px solid var(--mym-accent); outline-offset: 2px; }
 }
+.mym-btn--danger { background: #B42318; color: #FFFFFF; &:hover { background: #8F1C13; } }
+.mym-btn:disabled { opacity: 0.55; cursor: default; }
+
+// Common look of the dialogs
+.mym-dialog { box-sizing: border-box; width: 440px; max-width: 100%; padding: 20px 24px 24px; background: var(--mym-surface); color: var(--mym-ink); font-family: var(--mym-font);
+  &.is-wide { width: 680px; } }
+.mym-dialog__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px;
+  h2 { margin: 0; font: 600 20px/1.3 var(--mym-font-display); overflow-wrap: anywhere; }
+  .mym-icon-btn { flex-shrink: 0; margin-right: -8px; } }
+.mym-dialog__text { margin: 0; color: var(--mym-muted); font-size: 14px; line-height: 1.5; }
+.mym-dialog__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.mym-field { display: flex; flex-direction: column; gap: 6px;
+  label { font: 600 13px var(--mym-font); color: var(--mym-ink-2); }
+  input, textarea { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid #CBD2DC; border-radius: 10px; background: var(--mym-surface); color: var(--mym-ink); font: 400 15px/1.5 var(--mym-font);
+    &::placeholder { color: var(--mym-subtle); }
+    &:focus { outline: 2px solid var(--mym-accent); outline-offset: -1px; border-color: transparent; } }
+  textarea { resize: vertical; min-height: 96px; } }
+.mym-save-state { margin: 12px 0 0; min-height: 18px; font-size: 13px; color: var(--mym-subtle);
+  &.is-error { color: #B42318; } }
+
 .mym-card { background: var(--mym-surface); border: 1px solid var(--mym-border); border-radius: 16px; }
 button:focus {
   outline: unset;
@@ -58,13 +78,11 @@ snack-bar-container.success{
   border-radius: 2%;
 }
 
-.cdk-global-overlay-wrapper {
-  min-width: 435px;
-}
-
-.mat-mdc-dialog-container .mdc-dialog__surface{
+// `html`: the (dark) Material theme is loaded after this file and would win with the same selector.
+html .mat-mdc-dialog-container .mdc-dialog__surface{
   background-color: white;
   min-width: 175px;
+  border-radius: 16px;
 }
 
 .full-screen-modal .mat-mdc-dialog-container .mdc-dialog__surface {
@@ -97,10 +115,11 @@ snack-bar-container.success{
 }
 
 .dialogTemplate .mat-mdc-dialog-container .mdc-dialog__surface{
-  min-width: 365px;
+  min-width: 0;
 }
 
 .taskFile .mat-mdc-dialog-container .mdc-dialog__surface{
+  max-width: 100%;
   padding: 0px;
   width: 525px;
   overflow-y: unset;
@@ -141,8 +160,16 @@ snack-bar-container.success{
   margin: auto;
 }
 
-.cdk-overlay-pane.mat-mdc-dialog-panel {
-  max-width: 100vw !important;
+// Material sets 80vw inline, too narrow on phones.
+.cdk-overlay-pane.mat-mdc-dialog-panel:not(.full-screen-modal) {
+  max-width: calc(100vw - 24px) !important;
+  margin: 0 auto !important;
+}
+
+// Taller than the screen: the dialog scrolls instead of being cut off.
+html .mat-mdc-dialog-panel:not(.full-screen-modal):not(.taskFile) .mat-mdc-dialog-container .mdc-dialog__surface {
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
 }
 
 .cdk-overlay-pane {

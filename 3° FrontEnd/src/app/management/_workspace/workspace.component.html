@@ -2,9 +2,14 @@
   <div class="toolbar__start">
     <ng-content select="[toolbarStart]"></ng-content>
     <div class="tabs-wrap" *ngIf="windows">
-      <span class="crumb">{{atividade.nome}}</span>
-      <div class="tabs" role="tablist" aria-label="Janelas">
-        <div class="tab" *ngFor="let window of windows; let i = index; trackBy: trackByEntity" [class.is-active]="index == i">
+      <!-- Every name in one hidden row, to know how many tabs fit. -->
+      <div class="measure" aria-hidden="true"><div class="measure__row" #measure>
+        <span class="measure__tab" *ngFor="let window of windows">{{window.nome}}</span>
+      </div></div>
+      <div class="tabs" role="tablist" aria-label="Janelas" cdkDropList cdkDropListOrientation="horizontal"
+           (cdkDropListDropped)="moverJanela($event.previousIndex, $event.currentIndex)">
+        <div class="tab" *ngFor="let window of windows | slice:0:visibleTabs; let i = index; trackBy: trackByEntity" [class.is-active]="index == i"
+             cdkDrag cdkDragLockAxis="x" [cdkDragStartDelay]="dragDelay" [cdkDragDisabled]="savingOrder">
           <button type="button" role="tab" class="tab__btn" [attr.aria-selected]="index == i" (click)="enviarJanelas(i)">{{window.nome}}</button>
           <div ngbDropdown container="body" placement="bottom-end">
             <button type="button" class="tab__menu no-caret" ngbDropdownToggle [attr.aria-label]="'Opções da janela ' + window.nome">
@@ -12,8 +17,30 @@
             </button>
             <div ngbDropdownMenu>
               <button ngbDropdownItem (click)="editarJanela(i)">Editar nome</button>
+              <button ngbDropdownItem (click)="moverJanela(i, i - 1)" [disabled]="i == 0 || savingOrder">Mover para a esquerda</button>
+              <button ngbDropdownItem (click)="moverJanela(i, i + 1)" [disabled]="i == windows.length - 1 || savingOrder">Mover para a direita</button>
               <button ngbDropdownItem (click)="removerJanela(i)" [disabled]="i == 0">Remover</button>
             </div>
+          </div>
+        </div>
+        <div class="tab tab--more" *ngIf="visibleTabs < windows.length" [class.is-active]="index >= visibleTabs"
+             ngbDropdown container="body" placement="bottom-end">
+          <button type="button" class="tab__btn tab__select no-caret" ngbDropdownToggle
+                  [attr.aria-label]="index >= visibleTabs ? windows[index].nome + ', trocar de janela' : 'Mais janelas'">
+            <span class="tab__name">{{index >= visibleTabs ? windows[index].nome : 'Mais ' + (windows.length - visibleTabs)}}</span>
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>
+          </button>
+          <div ngbDropdownMenu class="more-menu">
+            <button ngbDropdownItem *ngFor="let window of windows | slice:visibleTabs; let i = index; trackBy: trackByEntity"
+                    class="more-menu__window" [class.is-current]="index == i + visibleTabs" [attr.aria-current]="index == i + visibleTabs ? 'true' : null"
+                    (click)="enviarJanelas(i + visibleTabs)">{{window.nome}}</button>
+            <ng-container *ngIf="index >= visibleTabs">
+              <div class="dropdown-divider"></div>
+              <button ngbDropdownItem (click)="editarJanela(index)">Editar nome</button>
+              <button ngbDropdownItem (click)="moverJanela(index, index - 1)" [disabled]="index == 0 || savingOrder">Mover para a esquerda</button>
+              <button ngbDropdownItem (click)="moverJanela(index, index + 1)" [disabled]="index == windows.length - 1 || savingOrder">Mover para a direita</button>
+              <button ngbDropdownItem (click)="removerJanela(index)" [disabled]="index == 0">Remover</button>
+            </ng-container>
           </div>
         </div>
         <button type="button" class="tab-add" *ngIf="windows.length < windows_limit" (click)="addJanela()" aria-label="Nova janela">+</button>
@@ -36,7 +63,7 @@
       <button type="button" class="mym-icon-btn" (click)="openInfo()" aria-label="Regras da janela" title="Regras da janela">
         <i aria-hidden="true" class="fas fa-info-circle"></i>
       </button>
-      <button type="button" class="mym-icon-btn" (click)="openChangeSubarea()" aria-label="Tipo das subáreas" title="Tipo das subáreas">
+      <button type="button" class="mym-icon-btn" (click)="openChangeSubarea()" aria-label="Estilo das subáreas" title="Estilo das subáreas">
         <i aria-hidden="true" class="fas fa-th-large"></i>
       </button>
       <button type="button" class="mym-icon-btn" (click)="openVisualStudio()" aria-label="Abrir no editor" title="Abrir no editor">

@@ -1,4 +1,5 @@
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {Component, EventEmitter, OnInit, Output, QueryList, ViewChildren} from '@angular/core';
+import {CdkDrag, CdkDragDrop, CdkDragMove} from "@angular/cdk/drag-drop";
 import {Subarea} from "../../shared/model/subarea";
 import {Janela} from "../../shared/model/janela";
 import {JanelaService} from "../../shared/service/janela.service";
@@ -9,11 +10,13 @@ import {EditDialogComponent} from "../edit-dialog/edit-dialog.component";
 import {MatDialog} from "@angular/material/dialog";
 import {OrdemDependency} from "../../shared/solid/ordemDependency";
 import {RemovalScreenDialogComponent} from "../removal-screen-dialog/removal-screen-dialog.component";
-import { Observable, Subscription } from 'rxjs';
+import { Observable, Subscription, of } from 'rxjs';
 import { Store } from '@ngrx/store';
 import { RegistryStore } from 'src/app/shared/ngRx/registryStore';
 import { DataService } from 'src/app/shared/service/data.service';
 import { trackByEntity } from 'src/app/shared/utils/track-by';
+import { closestGap, movedIndex, reorder } from 'src/app/shared/utils/reorder';
+import { MensagemService } from 'src/app/shared/service/mensagem.service';
 
 @Component({
   selector: 'app-those-subareas',
@@ -26,7 +29,7 @@ export class ThoseSubareasComponent implements OnInit {
 
   subareas!: Array<Subarea>;
   subarea$!: Observable<any>;
-  subareas_limit: number = 5;
+  subareas_limit: number = 50;
   
   subarea!: Subarea;
   templateName!: String;
@@ -36,11 +39,17 @@ export class ThoseSubareasComponent implements OnInit {
   private templateRequest?: Subscription;
   readonly trackByEntity = trackByEntity;
 
+  savingOrder = false;
+  // While dragging: the gap between the subareas where it will be dropped.
+  dropGap?: number;
+  readonly dragDelay = { touch: 200, mouse: 0 };
+  @ViewChildren(CdkDrag) private pills!: QueryList<CdkDrag>;
+
   @Output() subareaEmitter = new EventEmitter<Subarea>();
 
   constructor(public janelaService: JanelaService, private store: Store<any>, private registry: RegistryStore,
               public templateService: TemplateService, public dialog: MatDialog, private dataService: DataService,
-              public subareaService: SubareaService) {
+              public subareaService: SubareaService, private mensagem: MensagemService) {
     this.subarea$ = this.store.select('subareaReducer');
   }
 
@@ -180,7 +189,9 @@ export class ThoseSubareasComponent implements OnInit {
   deleteSubarea(index?: number): void{
     const value = (index == undefined) ? this.subareas.indexOf(this.subarea) : index;
     if(value != 0) {
-      let dialogRef = this.dialog.open(RemovalScreenDialogComponent);
+      let dialogRef = this.dialog.open(RemovalScreenDialogComponent, {
+      data: { title: `Excluir a subárea "${this.subareas[value].nome}"?`, message: 'As ocupações e tarefas dela também serão excluídas. Esta ação não pode ser desfeita.' }
+    });
       dialogRef.componentInstance.deleteClick.subscribe(
         _ => {
           if (this.index == value){
@@ -207,6 +218,59 @@ export class ThoseSubareasComponent implements OnInit {
         }
       )
     }
+  }
+
+  dragSubarea(event: CdkDragMove): void {
+    // The dragged pill itself is out of the row; its placeholder keeps its place.
+    const rects = this.pills.map(pill => (pill === event.source ? pill.getPlaceholderElement() : pill.element.nativeElement).getBoundingClientRect());
+    this.dropGap = closestGap(rects, event.pointerPosition.x - window.scrollX, event.pointerPosition.y - window.scrollY);
+  }
+
+  dropSubarea(event: CdkDragDrop<any>): void {
+    const from = event.previousIndex;
+    const gap = this.dropGap ?? from;
+    this.dropGap = undefined;
+    this.moverSubarea(from, gap > from ? gap - 1 : gap);
+  }
+
+  moverSubarea(from: number, to: number): void {
+    if (this.savingOrder || from == to || to < 0 || to >= this.subareas.length) {
+      return;
+    }
+    const previous = this.subareas;
+    const janela = this.janela.idjanela;
+    const reordered = reorder(previous, from, to);
+    this.showOrder(reordered, movedIndex(this.index, from, to));
+
+    const ids = reordered.map(subarea => subarea.idsubarea);
+    // Without an account the subareas have no id and only exist in the store.
+    const save$: Observable<any> = ids.every(id => !!id) ? this.subareaService.reordenar(ids) : of(null);
+    // Another window may have been opened meanwhile.
+    const isCurrent = () => this.subareas === reordered && this.janela.idjanela == janela;
+    this.savingOrder = true;
+    save$.subscribe({
+      next: async () => {
+        this.savingOrder = false;
+        if (isCurrent()) {
+          await this.registry.dispatcher('subarea', [...reordered], this.index);
+        }
+      },
+      error: () => {
+        this.savingOrder = false;
+        this.mensagem.error('Não foi possível salvar a nova ordem das subáreas.');
+        if (isCurrent()) {
+          this.showOrder(previous, movedIndex(this.index, to, from));
+          this.store.dispatch({type: 'subarea', payload: { list: [...previous], position: this.index, local: true }})
+        }
+      }
+    });
+  }
+
+  private showOrder(subareas: Array<Subarea>, index: number): void {
+    this.subareas = subareas;
+    this.index = index;
+    this.subarea = subareas[index];
+    this.selectedSubarea = this.subarea;
   }
 
   enviarSubarea(index?: number): void {

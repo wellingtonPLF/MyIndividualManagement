@@ -78,6 +78,11 @@ export class JanelaService {
     );
   }
 
+  /** Saves the order of the given ids, without sending (and overwriting) their contents. */
+  reordenar(ids: Array<number>): Observable<void> {
+    return this.httpClient.put<void>(`${this.URL_JANELAS}/ordem`, ids);
+  }
+
   atualizar(janela: Janela): Observable<Janela> {
     return this.httpClient.put<Janela>(`${this.URL_JANELAS}/${janela.idjanela}`, janela).pipe(
       catchError((error) => {

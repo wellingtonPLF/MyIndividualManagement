@@ -1,173 +1,114 @@
-#myTask{
+#myTask {
   width: 100%;
-  min-height: 375px;
+  border-radius: 0 0 8px 8px;
+  overflow: hidden;
+  font-family: var(--mym-font);
+  color: var(--mym-ink);
 
-  > :nth-child(2) {
-    padding: 0 30px;
-    background-color: white;
-  }
+  > :nth-child(2) { padding: 0 30px; background-color: white; }
 }
 
-#taskName{
-  display: flex;
-  background-color: white;
-  clip-path: polygon(0% 100%, 101% 100%, 101% 50%, 20vh 50%, 18.7vh 0%, 0% 0%);
+// The name tab stands above the card, whose top right corner starts at half of its height.
+#taskName {
+  position: relative;
   height: 54px;
 
-  > div:first-child{
-    width: 20vh;
-    display: flex;
-  }
+  &::before { content: ''; position: absolute; inset: 27px 0 0 100px; background-color: white; border-radius: 0 8px 0 0; }
 
-  input{
-    font-size: 20px;
-    padding-left: 15px;
-    text-align: center;
-    border: unset;
-    padding-right: 8px;
-    width: 75%;
-    border-bottom: 1px solid #d0d0d0;
-    color: black;
-    background-color: white;
-  }
+  > div { position: relative; display: flex; width: 264px; height: 100%; }
 
-  .deleteTask{
-    color: white;
+  input {
+    box-sizing: border-box;
+    width: 212px;
     height: 100%;
-    background-color: #d21969;
+    padding: 0 20px 0 12px;
+    border: none;
+    border-bottom: 1px solid var(--mym-border);
+    border-radius: 8px 0 0 0;
+    background-color: white;
+    color: var(--mym-ink);
+    font: 600 20px var(--mym-font);
+    text-align: center;
+  }
+
+  .deleteTask {
     display: flex;
-    width: 25%;
-    border-radius: unset;
-    justify-content: center;
     align-items: center;
-    clip-path: polygon(0% 100%, 80% 100%, 100% 50%, 85% 0%, 0% 0%, 20% 50%);
+    justify-content: center;
+    width: 66px;
+    min-width: 0;
+    height: 100%;
+    margin-left: -14px;
+    padding: 0;
+    border-radius: 0;
+    background-color: #d21969;
+    color: white;
+    clip-path: polygon(0% 100%, 80% 100%, 100% 50%, 80% 0%, 0% 0%, 20% 50%);
+
+    svg { display: block; }
   }
 }
 
-#tempo{
+#tempo {
   display: flex;
-  background-color: white;
-  width: 100%;
-  padding: 15px 0 20px 0;
-  align-items: center;
-  justify-content: center;
-}
-
-#tempo input{
-  padding-left: 8px;
-  width: 145px;
-}
-
-#tempo select{
-  padding-bottom: 3px;
-}
-
-#miniMenu{
-  display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
-  width: 442px;
+  gap: 10px;
+  padding: 15px 0 20px;
 
-  > *{
-    display: flex;
+  > * {
+    box-sizing: border-box;
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid #CBD2DC;
+    border-radius: 6px;
+    background-color: white;
+    color: var(--mym-ink);
+    font: 400 14px var(--mym-font);
   }
+
+  input { width: 145px; }
 }
 
-#miniMenu > div > *{
-  margin-right: 10px;
-}
+#tempo #time { display: flex; align-items: center; border-color: var(--mym-border); color: var(--mym-subtle); cursor: default; }
 
-#miniMenu > *:last-child > *:last-child{
-  margin-right: 0px;
-}
+#tempo .etiqueta { font-weight: 600; cursor: pointer;
+  option { background-color: white; color: var(--mym-ink); } }
+#tempo .etiqueta--undone { background-color: var(--mym-border-soft); color: var(--mym-ink-2); }
+#tempo .etiqueta--success { background-color: #E6F4EF; border-color: #0F7B5F; color: #0B5F49; }
+#tempo .etiqueta--problem { background-color: #FDECEA; border-color: #B42318; color: #B42318; }
 
-#time{
-  color: rgb(100 100 100);
-  border: 1px solid rgba(118, 118, 118, 0.3);
-  background-color: #F9F9F9;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding-left: 5px;
-  padding-right: 5px;
-  cursor: default;
-  border-radius: 3px;
-}
+#descricao { padding-bottom: 20px; }
 
-#descricao{
+#descricao textarea {
+  display: block;
+  box-sizing: border-box;
   width: 100%;
-  background-color: white;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 55%;
-  padding-bottom: 20px;
-}
-
-#descricao textarea{
+  height: 172px;
+  padding: 12px;
+  border: 1px solid #CBD2DC;
+  border-radius: 6px;
   resize: none;
+  color: var(--mym-ink);
+  font: 400 15px/1.5 var(--mym-font);
+  &::placeholder { color: var(--mym-subtle); }
 }
 
-#confirmCancel{
-  flex-basis: 95%;
+#confirmCancel {
   display: flex;
-  height: 15%;
   justify-content: flex-end;
-  align-items: flex-end;
   background-color: white;
+
+  button { height: 38px; border-radius: 0; font: 600 14px var(--mym-font); }
+
+  button:first-child { width: 125px; background-color: #02AAC9; color: white; clip-path: polygon(20% 0%, 100% 0%, 85% 101%, 0% 101%); }
+
+  button:nth-child(2) { width: 84px; margin-left: -19px; padding: 0 0 0 12px; border-top: 1px solid var(--mym-border); background-color: white; color: var(--mym-ink); }
+
+  // Over the "Cancel" button, that starts under its slanted edge.
+  button:first-child { position: relative; z-index: 1; }
 }
 
-#confirmCancel button{
-  height: 38px;
-  border-radius: unset;
-  border-top: 1px solid #d0d0d0;
-}
-
-#confirmCancel button:first-child{
-  background-color: #02AAC9;
-  width: 125px;
-  clip-path: polygon(20% 0%, 100% 0%, 85% 101%, 0% 101%);
-}
-
-#confirmCancel button:nth-child(2){
-  color: black;
-  width: 80px;
-  background-color: white;
-  padding: 0px 12px 0px 5px;
-}
-
-input:focus, textarea:focus, select:focus{
-  outline: none;
-}
-
-.choice{
-  color: black;
-  border: 1px solid #6c6c6c;
-  border-radius: 3px;
-  padding-right: 12px;
-  padding-left: 12px;
-}
-
-@media screen and (max-width: 510px) {
-  #miniMenu {
-    flex-direction: column-reverse;
-
-    > div:nth-child(2) {
-      margin: 10px 0px;
-    }
-  }
-}
-
-@media screen and (max-width: 365px) {
-
-  #miniMenu {
-
-    > div:first-child {
-      flex-direction: column-reverse;
-    }
-  }
-
-  #tempo input {
-    width: auto;
-    margin-bottom: 8px;
-  }
-}
+input:focus, textarea:focus, select:focus { outline: none; }
+#tempo > input:focus, #tempo > select:focus, #descricao textarea:focus { border-color: var(--mym-accent); }
+#tempo > select:focus-visible, #confirmCancel button:focus-visible { outline: 2px solid var(--mym-accent); outline-offset: 1px; }

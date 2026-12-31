@@ -1,40 +1,16 @@
-<div id="classeInfo" *ngIf="classe != undefined">
-  <div style="display: flex; justify-content: flex-end">
-    <div mat-dialog-close style="margin-top: 5px; margin-right: 15px">
-      <i [attr.aria-hidden]="'false'" class="fas fa-times"></i>
+<div class="mym-dialog is-wide">
+  <header class="mym-dialog__head">
+    <h2>{{classe?.nome ?? 'Informações da classe'}}</h2>
+    <button type="button" class="mym-icon-btn" mat-dialog-close aria-label="Fechar">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+    </button>
+  </header>
+  <div class="fields" *ngIf="classe">
+    <div class="mym-field" *ngFor="let field of fields">
+      <label [for]="'classe-' + field.key">{{field.label}}</label>
+      <textarea [id]="'classe-' + field.key" [(ngModel)]="classe[field.key]" (ngModelChange)="changed()" spellcheck="false"></textarea>
     </div>
   </div>
-  <div style="display: flex; flex-direction: column;justify-content: center;">
-    <div>
-      <div>Informação:</div>
-      <textarea rows="5" cols="95" [(ngModel)]="classe.info"  spellcheck="false"
-                (keyup)="saveEdit($event, 'info')"></textarea>
-    </div>
-    <div style="display: flex; align-items: center;">
-      <div class="bloco">
-        <div>
-          <div>Por que:</div>
-          <textarea rows="5" [(ngModel)]="classe.porque" spellcheck="false"
-                    (keyup)="saveEdit($event, 'porque')"></textarea>
-        </div>
-        <div>
-          <div>O que:</div>
-          <textarea rows="5" [(ngModel)]="classe.oque" spellcheck="false"
-                    (keyup)="saveEdit($event, 'oque')"></textarea>
-        </div>
-      </div>
-      <div class="bloco">
-        <div>
-          <div>Quando:</div>
-          <textarea rows="5" [(ngModel)]="classe.quando" spellcheck="false"
-                    (keyup)="saveEdit($event, 'quando')"></textarea>
-        </div>
-        <div>
-          <div>Como:</div>
-          <textarea rows="5" [(ngModel)]="classe.como" spellcheck="false"
-                    (keyup)="saveEdit($event, 'como')"></textarea>
-        </div>
-      </div>
-    </div>
-  </div>
+  <p class="mym-save-state" *ngIf="classe" role="status" [class.is-error]="saveState == 'error'">{{saveState ? SAVE_LABELS[saveState] : 'As alterações são salvas automaticamente.'}}</p>
+  <p class="mym-dialog__text" role="alert" *ngIf="loadError">Não foi possível carregar as informações.</p>
 </div>

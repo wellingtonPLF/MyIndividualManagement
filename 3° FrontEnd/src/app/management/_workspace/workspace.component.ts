@@ -1,4 +1,4 @@
-import {Component, ElementRef, Input, OnInit, ViewChild } from '@angular/core';
+import {Component, ElementRef, NgZone, OnInit, ViewChild } from '@angular/core';
 import {Janela} from "../../shared/model/janela";
 import {Atividade} from "../../shared/model/atividade";
 import {EditDialogComponent} from "../edit-dialog/edit-dialog.component";
@@ -15,11 +15,29 @@ import {SubareaTemplateComponent} from "../subarea-template/subarea-template.com
 import {DialogComponent} from "../../dialogs/dialog/dialog.component";
 
 import { Store } from '@ngrx/store';
-import { Observable, Subscription } from 'rxjs';
+import { Observable, Subscription, of } from 'rxjs';
 import { DataService } from 'src/app/shared/service/data.service';
 import { RegistryStore } from 'src/app/shared/ngRx/registryStore';
 import { Subarea } from 'src/app/shared/model/subarea';
 import { trackByEntity } from 'src/app/shared/utils/track-by';
+import { movedIndex, reorder } from 'src/app/shared/utils/reorder';
+import { MensagemService } from 'src/app/shared/service/mensagem.service';
+
+// Sizes of the tab bar (see the scss): its padding + the "+" button, the gap, and the "more" select.
+const BAR = 48;
+const GAP = 6;
+const MORE = 130;
+
+/** How many tabs fit in `available`, leaving room for the "more" select when some do not. */
+export function countVisibleTabs(widths: Array<number>, available: number): number {
+  const total = widths.reduce((sum, width) => sum + width + GAP, BAR);
+  if (total <= available) {
+    return widths.length;
+  }
+  let room = available - BAR - MORE - GAP;
+  const firstHidden = widths.findIndex(width => (room -= width + GAP) < 0);
+  return firstHidden < 0 ? widths.length - 1 : firstHidden;
+}
 
 @Component({
   selector: 'app-workspace',
@@ -32,7 +50,7 @@ export class WorkspaceComponent implements OnInit  {
   
   windows!: Array<Janela>;
   window$!: Observable<any>;
-  windows_limit: number = 2;
+  windows_limit: number = 20;
   windowSubscription!: Subscription;
   private activityRequest?: Subscription;
   readonly trackByEntity = trackByEntity;
@@ -41,11 +59,42 @@ export class WorkspaceComponent implements OnInit  {
   subarea!: Subarea;
 
   enable: boolean = true;
+
+  savingOrder = false;
+  readonly dragDelay = { touch: 200, mouse: 0 };
+
+  // The windows after this one are listed in the "more" select.
+  visibleTabs: number = Infinity;
+  private measured?: HTMLElement;
+  private resize?: ResizeObserver;
+
+  @ViewChild('measure') set measure(ref: ElementRef<HTMLElement> | undefined) {
+    const row = ref?.nativeElement;
+    if (row === this.measured) {
+      return;
+    }
+    this.measured = row;
+    this.resize?.disconnect();
+    if (row != undefined) {
+      const wrap = row.closest('.tabs-wrap')!;
+      this.resize = new ResizeObserver(() => {
+        const widths = Array.from(row.children).map(tab => tab.getBoundingClientRect().width);
+        const visible = countVisibleTabs(widths, wrap.clientWidth);
+        if (visible != this.visibleTabs) {
+          this.zone.run(() => this.visibleTabs = visible);
+        }
+      });
+      // The row changes with the names, the number of windows and the font.
+      this.resize.observe(wrap);
+      this.resize.observe(row);
+    }
+  }
   
   constructor(private dialog: MatDialog, private janelaService: JanelaService,  
     private store: Store<any>, 
     private registry: RegistryStore, private dataService: DataService, 
-    private templateService: TemplateService, private atividadeService: AtividadeService) {
+    private templateService: TemplateService, private atividadeService: AtividadeService, private zone: NgZone,
+    private mensagem: MensagemService) {
     this.window$ = this.store.select('windowReducer');
   }
 
@@ -108,6 +157,7 @@ export class WorkspaceComponent implements OnInit  {
       this.windowSubscription.unsubscribe();
     }
     this.activityRequest?.unsubscribe();
+    this.resize?.disconnect();
   }
 
   addJanela(): void{
@@ -168,7 +218,9 @@ export class WorkspaceComponent implements OnInit  {
 
   removerJanela(index: number): void {
     if(index != 0){
-      let dialogRef = this.dialog.open(RemovalScreenDialogComponent);
+      let dialogRef = this.dialog.open(RemovalScreenDialogComponent, {
+      data: { title: `Excluir a janela "${this.windows[index].nome}"?`, message: 'As subáreas e tarefas dela também serão excluídas. Esta ação não pode ser desfeita.' }
+    });
       dialogRef.componentInstance.deleteClick.subscribe(
           _ =>{
             if (this.index == index) {
@@ -192,6 +244,41 @@ export class WorkspaceComponent implements OnInit  {
     }
   }
 
+  moverJanela(from: number, to: number): void {
+    if (this.savingOrder || from == to || to < 0 || to >= this.windows.length) {
+      return;
+    }
+    const previous = this.windows;
+    const activity = this.atividade.idatividade;
+    const reordered = reorder(previous, from, to);
+    this.windows = reordered;
+    this.index = movedIndex(this.index, from, to);
+
+    const ids = reordered.map(window => window.idjanela);
+    // Without an account the windows have no id and only exist in the store.
+    const save$: Observable<any> = ids.every(id => !!id) ? this.janelaService.reordenar(ids) : of(null);
+    // Another activity may have been opened meanwhile.
+    const isCurrent = () => this.windows === reordered && this.atividade.idatividade == activity;
+    this.savingOrder = true;
+    save$.subscribe({
+      next: async () => {
+        this.savingOrder = false;
+        if (isCurrent()) {
+          await this.registry.dispatcher('window', [...reordered], this.index);
+        }
+      },
+      error: () => {
+        this.savingOrder = false;
+        this.mensagem.error('Não foi possível salvar a nova ordem das janelas.');
+        if (isCurrent()) {
+          this.windows = previous;
+          this.index = movedIndex(this.index, to, from);
+          this.store.dispatch({type: 'window', payload: { list: [...previous], position: this.index, local: true }})
+        }
+      }
+    });
+  }
+
   enviarJanelas(index: number): void {
     this.window = this.windows[index];
     this.store.dispatch({type: 'window', payload: { list: [...this.windows], position: index, local: true }})
@@ -205,10 +292,18 @@ export class WorkspaceComponent implements OnInit  {
   // ------------------------------------------------------------------------------------------------------------
 
   openChangeSubarea(): void{
-    this.dialog.open(SubareaTemplateComponent, {
+    const dialogRef = this.dialog.open(SubareaTemplateComponent, {
       panelClass: 'dialogPadding',
       data: this.windows[this.index]
-    })
+    });
+    dialogRef.componentInstance.changed.subscribe(async changed => {
+      this.windows = this.windows.map(window => window.idjanela != this.windows[this.index].idjanela ? window : {
+        ...window,
+        subareas: window.subareas.map(subarea => subarea.idsubarea != changed.idsubarea ? subarea :
+          {...subarea, estilo: changed.estilo, tipo: changed.tipo})
+      });
+      await this.registry.dispatcher('window', [...this.windows]);
+    });
   }
 
   openTemplates(): void {

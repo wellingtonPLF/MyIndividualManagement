@@ -1,1 +1,11 @@
 @import '../ocupacao-shared';
+
+.classe__body { display: flex; flex-direction: column; gap: 22px; padding-top: 18px;
+  &[hidden] { display: none; } }
+.classe__toggle { width: 30px; height: 30px; }
+.classe + .classe { padding-top: 18px; border-top: 1px solid var(--mym-border-soft); }
+.classe__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.classe__name { min-width: 0; width: 15ch; border: 1px solid transparent; border-radius: 8px; padding: 4px 8px; background: transparent;
+  font: 600 16px var(--mym-font-display); color: var(--mym-ink);
+  &:hover { border-color: var(--mym-border); }
+  &:focus { outline: none; border-color: var(--mym-accent); background: var(--mym-surface); } }

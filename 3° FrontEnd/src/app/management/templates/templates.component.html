@@ -1,59 +1,60 @@
-<div style="background-color: white">
-  <div id="closeBtn">
-    <button mat-dialog-close class="closeButton">
-      <i [attr.aria-hidden]="'false'" class="fas fa-times"></i>
+<div class="mym-dialog is-wide">
+  <header class="mym-dialog__head">
+    <h2>Templates</h2>
+    <button type="button" class="mym-icon-btn" mat-dialog-close aria-label="Fechar">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
     </button>
-  </div>
-  <div cdkDropListGroup class="example-boundary">
-    <div class="example-container" id="locking">
-      <mat-card id="firstPart"  *ngFor="let janela of janelas_templates; let i = index"
-           [ngClass]="{'displayNone': calcItensByPage(i) }">
+  </header>
+  <p class="mym-dialog__text">Arraste um template até a janela em que quer aplicá-lo.</p>
 
-        <div id="janelas" [ngStyle]="{'width': (janelas[this.indexItens(i)] == undefined)? '100%': ''}">
-          <div class="labelJanela" *ngIf ="janelas[this.indexItens(i)] != undefined; else elseBlock">
-            {{janelas[this.indexItens(i)].nome}}
-          </div>
-          <ng-template #elseBlock>
-            <div id="undefinedBox">.&nbsp;&nbsp;&nbsp;.&nbsp;&nbsp;&nbsp;.</div>
-          </ng-template>
-        </div>
-
-        <div cdkDropList *ngIf ="janelas[this.indexItens(i)] != undefined"
-             [cdkDropListData]="janela"
-             class="example-list"
-             (cdkDropListDropped)="drop($event, i)"
-             [cdkDropListEnterPredicate]="evenPredicate">
-          <div *ngFor="let item of janela;" class="example-box"
-               cdkDrag cdkDragBoundary=".example-boundary" cdkDragLockAxis="y" cdkDragBoundary="#locking">
+  <div cdkDropListGroup class="boundary" *ngIf="janelas">
+    <section class="windows" id="locking" aria-label="Janelas">
+      <h3>Janelas</h3>
+      <ng-container *ngFor="let janela of janelas_templates; let i = index">
+        <div class="window" *ngIf="janelas[indexItens(i)] as target">
+          <div class="window__name">{{target.nome}}</div>
+          <div cdkDropList class="window__drop"
+               [cdkDropListData]="janela"
+               (cdkDropListDropped)="drop($event, i)"
+               [cdkDropListEnterPredicate]="evenPredicate">
+            <div *ngFor="let item of janela" class="template is-placed"
+                 cdkDrag [cdkDragDisabled]="isBlocked(item)" cdkDragBoundary=".boundary">
               {{item.nome}}
-            <button class="closeButton" (click)="removeBox(i)">
-              <i [attr.aria-hidden]="'false'" class="fas fa-times"></i>
-            </button>
+              <button type="button" class="placed-remove" (click)="removeBox(i)" [attr.aria-label]="'Tirar ' + item.nome + ' desta lista'">
+                <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+              </button>
+            </div>
+            <span class="window__hint" *ngIf="janela.length == 0">Solte aqui</span>
           </div>
         </div>
-      </mat-card>
-      <div id="templatePaginator">
-        <mat-paginator *ngIf="this.janelas != undefined"
-            [length]="this.janelas.length"
-            [pageSize]="eventlength"
-            (page)="onPageChange($event)">
-        </mat-paginator>
+      </ng-container>
+      <div class="pages" *ngIf="calcPages() > 1">
+        <button type="button" class="mym-icon-btn" (click)="changePage(-1)" [disabled]="pageIndex == 1" aria-label="Janelas anteriores"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg></button>
+        <span>{{pageIndex}} de {{calcPages()}}</span>
+        <button type="button" class="mym-icon-btn" (click)="changePage(1)" [disabled]="pageIndex == calcPages()" aria-label="Próximas janelas"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></button>
       </div>
-    </div>
-    <div class="example-container">
-      <div cdkDropList [cdkDropListData]="templates" class="example-list rec"
+    </section>
+
+    <section class="templates" aria-label="Templates">
+      <h3>Templates</h3>
+      <div cdkDropList [cdkDropListData]="templates" class="templates__list"
            [cdkDropListSortingDisabled]="true"
            (cdkDropListEntered)="entered()" (cdkDropListExited)="exited($event)">
         <ng-container *ngFor="let item of templates">
-          <div class="example-box" cdkDragBoundary=".example-boundary" cdkDrag [cdkDragData]="item.nome">
+          <div class="template" cdkDragBoundary=".boundary" cdkDrag [cdkDragData]="item.nome"
+               [cdkDragDisabled]="isBlocked(item)" [class.is-blocked]="isBlocked(item)" [attr.aria-disabled]="isBlocked(item)">
+            {{item.nome}}
+            <span class="blocked-info" *ngIf="isBlocked(item) && doListWindows">
+              <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+              {{doListWindows.length ? 'Em uso: ' + doListNames : 'Precisa de outra janela'}}
+            </span>
+          </div>
+          <div class="template" *ngIf="transferringItem === item.nome">
             {{item.nome}}
           </div>
-          <div class="example-box" *ngIf="transferringItem === item.nome">
-            {{item.nome}} 
-          </div>
         </ng-container>
-        <div id="happyFace" class="example-box">（ʘ‿ʘ）</div>
       </div>
-    </div>
-  </div>  
+      <div class="happy-face" aria-hidden="true">（ʘ‿ʘ）</div>
+    </section>
+  </div>
 </div>

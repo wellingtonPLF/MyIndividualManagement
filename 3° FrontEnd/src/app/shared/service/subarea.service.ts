@@ -67,6 +67,16 @@ export class SubareaService {
     );
   }
 
+  /** Saves the order of the given ids, without sending (and overwriting) their contents. */
+  reordenar(ids: Array<number>): Observable<void> {
+    return this.httpClient.put<void>(`${this.URL_SUBAREA}/ordem`, ids);
+  }
+
+  /** Saves only these two fields, without sending (and overwriting) the tasks. */
+  atualizarEstilo(id: number, estilo: number, tipo: string): Observable<void> {
+    return this.httpClient.put<void>(`${this.URL_SUBAREA}/${id}/estilo`, { estilo, tipo });
+  }
+
   atualizar(subarea: Subarea): Observable<Subarea> {
     return this.httpClient.put<Subarea>(`${this.URL_SUBAREA}/${subarea.idsubarea}`, subarea).pipe(
       catchError((error) => {

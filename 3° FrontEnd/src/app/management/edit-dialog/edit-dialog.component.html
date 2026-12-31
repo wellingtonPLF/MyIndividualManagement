@@ -1,8 +1,16 @@
-<div *ngIf="object" class="editDialog">
-  <div id="titleDialog"><b>Editar</b></div>
-  <input [(ngModel)]="object.nome" spellcheck="false">
-  <div class="btns">
-      <button mat-dialog-close mat-raised-button (click)="confirmButton()">Confirm</button>
-      <button mat-dialog-close mat-raised-button>Cancel</button>
+<form class="mym-dialog" *ngIf="object" (ngSubmit)="save()">
+  <header class="mym-dialog__head">
+    <h2>{{titles[data.type]}}</h2>
+    <button type="button" class="mym-icon-btn" mat-dialog-close aria-label="Fechar">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+    </button>
+  </header>
+  <div class="mym-field">
+    <label for="edit-name">Nome</label>
+    <input id="edit-name" name="nome" [(ngModel)]="object.nome" cdkFocusInitial spellcheck="false" autocomplete="off" placeholder="Digite um nome">
   </div>
-</div>
+  <div class="mym-dialog__actions">
+    <button type="button" class="mym-btn mym-btn--outline" mat-dialog-close>Cancelar</button>
+    <button type="submit" class="mym-btn mym-btn--primary" [disabled]="!object.nome.trim()">Salvar</button>
+  </div>
+</form>

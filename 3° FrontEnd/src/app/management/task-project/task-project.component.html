@@ -1,42 +1,82 @@
-<div id="project" *ngIf="task != undefined">
-  <div class="main">
-    <div class="menuDiv">
-      <div id="classeNome">
-        <input [(ngModel)]="task.nome" maxlength="12" size="10" spellcheck="false"
-               #gettingFocus (focus)="inputDisable(gettingFocus)"
-               (click)="inputEnable(gettingFocus)"
-               (keyup)="saveEdit($event, 'nothing')">
-        <button mat-button  (click)="removerTask()" id="removeBtn">
-          <i [attr.aria-hidden]="'false'"  class="fas fa-trash"></i>
-        </button>
-      </div>
-      <div style="display: flex">
-        <div id="miniMenu">
-          <div id="time">{{task.tempo}}</div>
-          <input type="date" [(ngModel)]="tempo">
-          <div class="choice">{{task.dificuldade}}</div>
-          <select (change)="changeEtiqueta($event)">
-            <option>{{etiqueta}}</option>
-            <option *ngIf="etiqueta != '\u2754'">&#x2754;</option>
-            <option *ngIf="etiqueta != '\u2714'">&#x2714;</option>
-            <option *ngIf="etiqueta != '\u274C'">&#x274C;</option>
-          </select>
-        </div>
-        <div id="confirmCancel">
-          <button mat-button mat-dialog-close (click)="updateTask()">Confirm</button>
-          <button mat-button mat-dialog-close>Cancel</button>
-        </div>
-      </div>
+<div class="project" *ngIf="task != undefined">
+  <header class="bar">
+    <div class="bar__title">
+      <input class="name" [(ngModel)]="task.nome" maxlength="12" spellcheck="false" aria-label="Nome do projeto">
+      <button type="button" class="mym-icon-btn" *ngIf="!embedded" (click)="removerTask()" aria-label="Remover projeto">
+        <i aria-hidden="true" class="fas fa-trash"></i>
+      </button>
     </div>
-    <div class="body">
-      <div class="centralizar">
-        <div *ngFor="let title of titulos; index as i;">
-          <div class="blockSize">
-            <div>{{title}}</div>
-            <textarea [(ngModel)]="atributos[i]" spellcheck="false"></textarea>
-          </div>
-        </div>
-      </div>
+    <div class="filters" role="group" aria-label="Filtrar colunas">
+      <button type="button" class="filter" [class.is-active]="filter == undefined" [attr.aria-pressed]="filter == undefined" (click)="filter = undefined">
+        Todos {{totalItems}}
+      </button>
+      <button type="button" class="filter" *ngFor="let option of filters" [class.is-active]="filter == option.key"
+              [attr.aria-pressed]="filter == option.key" (click)="toggleFilter(option.key)">
+        {{option.label}} {{countItems(option.key)}}
+      </button>
     </div>
-  </div>  
+    <div class="bar__tools">
+      <span class="badge">{{task.dificuldade}} · {{task.tempo}}</span>
+      <input class="field" type="date" [(ngModel)]="tempo" aria-label="Data de conclusão">
+      <select class="field" [(ngModel)]="task.etiqueta" aria-label="Situação">
+        <option value="undone">○ A fazer</option>
+        <option value="success">✓ Feita</option>
+        <option value="problem">✕ Problema</option>
+      </select>
+      <span class="unsaved" *ngIf="embedded && dirty">Não salvo</span>
+      <button type="button" class="mym-btn mym-btn--ghost" (click)="cancel()">Cancelar</button>
+      <button type="button" class="mym-btn mym-btn--primary" [disabled]="saving || !task.nome.trim() || (embedded && !dirty)" (click)="updateTask()">
+        {{saving ? 'Salvando…' : 'Salvar'}}
+      </button>
+    </div>
+  </header>
+  <p class="error" role="alert" *ngIf="saveError">Não foi possível salvar. Suas alterações continuam aqui; tente novamente.</p>
+
+  <div class="board" [class.is-filtered]="filter != undefined" cdkDropListGroup>
+    <section class="column" *ngIf="filter == undefined">
+      <header class="column__head">
+        <span class="dot" style="background: #5B6472" aria-hidden="true"></span>
+        <h2>Informações</h2>
+      </header>
+      <textarea class="notes" [(ngModel)]="information" spellcheck="false" aria-label="Informações"
+                placeholder="Objetivo, tecnologias, links…"></textarea>
+    </section>
+
+    <ng-container *ngFor="let column of columns">
+    <section class="column" *ngIf="filter == undefined || filter == column.key">
+      <header class="column__head">
+        <span class="dot" [style.background]="column.color" aria-hidden="true"></span>
+        <h2>{{column.title}}</h2>
+        <span class="count">{{column.items.length}}</span>
+        <button type="button" class="plus" (click)="draft.focus()" [attr.aria-label]="'Adicionar em ' + column.title">+</button>
+      </header>
+
+      <ul class="items" cdkDropList [cdkDropListData]="column" (cdkDropListDropped)="drop($event)">
+        <li *ngFor="let item of column.items" class="item" cdkDrag [cdkDragDisabled]="editing === item"
+            [cdkDragStartDelay]="dragDelay" [style.border-left-color]="column.color">
+          <button type="button" class="item__text" *ngIf="editing !== item; else edit" (click)="startEdit(item)">{{item.text}}</button>
+          <ng-template #edit><div (focusout)="leaveEdit($event)">
+            <input class="item__input" [(ngModel)]="editText" #editInput
+                   (keydown.enter)="finishEdit()" (keydown.escape)="cancelEdit($event)" aria-label="Editar item">
+            <div class="item__tools">
+              <select class="move" [ngModel]="column.key" (ngModelChange)="moveItem(column, item, $event)" aria-label="Mover para">
+                <option *ngFor="let target of columns" [value]="target.key">{{target.title}}</option>
+              </select>
+              <button type="button" class="item__remove" (click)="removeItem(column, item)">Remover</button>
+            </div>
+          </div></ng-template>
+        </li>
+        <li class="empty" *ngIf="column.items.length == 0">Arraste um item para cá</li>
+      </ul>
+
+      <input #draft class="draft" [(ngModel)]="column.draft" (keydown.enter)="addItem(column)" (paste)="pasteItems(column, $event)"
+             placeholder="+ Novo item" [attr.aria-label]="'Novo item em ' + column.title">
+    </section>
+    </ng-container>
+  </div>
+</div>
+
+<div class="load-error" *ngIf="loadError">
+  <p>Não foi possível abrir este projeto.</p>
+  <button type="button" class="mym-btn mym-btn--outline" (click)="cancel()">Fechar</button>
 </div>

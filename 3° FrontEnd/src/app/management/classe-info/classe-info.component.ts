@@ -1,7 +1,9 @@
 import {Component, Inject, OnInit} from '@angular/core';
 import {MAT_DIALOG_DATA} from "@angular/material/dialog";
+import {switchMap} from "rxjs";
 import {Classe} from "../../shared/model/classe";
 import {ClasseService} from "../../shared/service/classe.service";
+import {SAVE_LABELS, SaveState} from "../../shared/utils/save-state";
 
 @Component({
   selector: 'app-classe-info',
@@ -10,51 +12,40 @@ import {ClasseService} from "../../shared/service/classe.service";
 })
 export class ClasseInfoComponent implements OnInit {
   timeout: any = null;
-  classe!: Classe;
+  classe?: Classe;
+  loadError = false;
+  saveState?: SaveState;
+  readonly SAVE_LABELS = SAVE_LABELS;
+  readonly fields: Array<{ key: 'info' | 'porque' | 'oque' | 'quando' | 'como', label: string }> = [
+    { key: 'info', label: 'Informações' },
+    { key: 'porque', label: 'Por quê?' },
+    { key: 'oque', label: 'O quê?' },
+    { key: 'quando', label: 'Quando?' },
+    { key: 'como', label: 'Como?' }
+  ];
 
   constructor(@Inject(MAT_DIALOG_DATA) public data: any, private classeService: ClasseService) { }
 
   ngOnInit(): void {
-    this.classeService.pesquisarPorId(this.data.datakey).subscribe(
-      it => {
-        this.classe = it
-      }
-    )
+    this.classeService.pesquisarPorId(this.data.datakey).subscribe({
+      next: it => this.classe = it,
+      error: _ => this.loadError = true
+    })
   }
 
-  saveEdit(event: any, tipo: string) {
+  /** Not cancelled when the dialog closes: what was just typed is still saved. */
+  changed(): void {
     clearTimeout(this.timeout);
-    var $this = this;
-    this.timeout = setTimeout(function () {
-      if (event.keyCode != 13) {
-        $this.executeListing(event.target.value, tipo);
-      }
-    }, 500);
+    this.saveState = 'saving';
+    this.timeout = setTimeout(() => this.save(), 500);
   }
 
-  private executeListing(value: string, tipo: string) {
-    this.classeService.pesquisarOcupacaoPorIdClasse(this.data.datakey).subscribe(
-      it => {
-        this.classe.ocupacao = it;
-        if(tipo == 'como'){
-          this.classe.como = value;
-        }
-        if(tipo == 'oque'){
-          this.classe.oque = value;
-        }
-        if(tipo == 'porque'){
-          this.classe.porque = value;
-        }
-        if(tipo == 'quando'){
-          this.classe.quando = value;
-        }
-        if(tipo == 'info'){
-          this.classe.info = value;
-        }
-        this.classeService.atualizar(this.classe).subscribe(
-          result => {}
-        )
-      }
-    )
+  private save(): void {
+    this.classeService.pesquisarOcupacaoPorIdClasse(this.data.datakey).pipe(
+      switchMap(ocupacao => this.classeService.atualizar({...this.classe!, ocupacao}))
+    ).subscribe({
+      next: _ => this.saveState = 'saved',
+      error: _ => this.saveState = 'error'
+    })
   }
 }

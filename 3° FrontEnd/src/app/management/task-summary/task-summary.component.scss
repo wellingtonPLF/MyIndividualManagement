@@ -1,7 +1,14 @@
 :host { display: block; font-family: var(--mym-font); }
 .summary { display: flex; flex-direction: column; gap: 14px; }
 .panel { background: var(--mym-surface); border: 1px solid var(--mym-border); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 6px;
-  ul { list-style: none; margin: 0; padding: 0; max-height: 280px; overflow-y: auto; }
+  // The thin scrollbar sits in the padding of the panel (12px = 8px of space + 4px of bar), so the
+  // rows stay aligned with the title and the counter, with or without it.
+  ul { list-style: none; margin: 0 -12px 0 0; padding: 0 8px 0 0; max-height: 280px; overflow-y: auto; scrollbar-gutter: stable; }
+  ul::-webkit-scrollbar { width: 4px; }
+  ul::-webkit-scrollbar-thumb { background: var(--mym-border-dashed); border-radius: 999px; }
+  ul::-webkit-scrollbar-track { background: transparent; }
+  // Firefox
+  @supports not selector(::-webkit-scrollbar) { ul { scrollbar-width: thin; padding-right: 4px; } }
   li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--mym-border-soft); font-size: 14px; } }
 .panel__head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 6px;
   h2 { margin: 0; font: 600 16px var(--mym-font-display); } }

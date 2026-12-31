@@ -1,4 +1,4 @@
-import {Component, EventEmitter, Input, OnInit, Output, SimpleChanges} from '@angular/core';
+import {Component, EventEmitter, Input, OnInit, Output, QueryList, SimpleChanges, ViewChildren} from '@angular/core';
 import {Classe} from "../../shared/model/classe";
 import {Task} from "../../shared/model/task";
 import {ClasseService} from "../../shared/service/classe.service";
@@ -16,6 +16,7 @@ import {ProjetoService} from "../../shared/service/projeto.service";
 import {Projeto} from "../../shared/model/projeto";
 import {Casual} from "../../shared/model/casual";
 import {TaskProjectComponent} from "../task-project/task-project.component";
+import {RemovalScreenDialogComponent} from "../removal-screen-dialog/removal-screen-dialog.component";
 import { RegistryStore } from 'src/app/shared/ngRx/registryStore';
 import { DataService } from 'src/app/shared/service/data.service';
 import { trackByEntity, trackByIndex } from 'src/app/shared/utils/track-by';
@@ -38,6 +39,11 @@ export class CarouselComponent implements OnInit {
   lista!: Array<any>;
   @Input() subareaTipo!: string;
   @Input() objeto!: any;
+  // Every class of the occupation, when it can have more than one (style 1). Needed to save one
+  // class without dropping the others from the store.
+  @Input() classes?: Array<Classe>;
+  // The class after a local change, so the other lanes of the same class do not keep an old copy.
+  @Output() objetoChange = new EventEmitter<any>();
   @Input() dificuldade!: string;
   @Input() qntItens: number = 2;
   // List mode (dificuldade 'any': "Minhas Tarefas", "Pendentes", "Indefinidos"): a task saved or
@@ -65,6 +71,12 @@ export class CarouselComponent implements OnInit {
   laneTime?: string;
   addLabel: string = 'Nova tarefa';
   readonly trackByIndex = trackByIndex;
+  readonly trackByEntity = trackByEntity;
+
+  // Projects open inside the occupation, one at a time. A board is created when first opened.
+  openProject?: number;
+  loadedProjects = new Set<number>();
+  @ViewChildren(TaskProjectComponent) private boards?: QueryList<TaskProjectComponent>;
   private static readonly LANE_COLORS: { [key: string]: string } = {
     easy: '#1D5FD6', medium: '#0F7B5F', hard: '#B4540E', extreme: '#7A3EB8'
   };
@@ -91,7 +103,7 @@ export class CarouselComponent implements OnInit {
     this.laneLabel = isTaskLane ? this.dificuldade : undefined;
     this.laneColor = CarouselComponent.LANE_COLORS[this.dificuldade] ?? '#5B6472';
     this.laneTime = TaskFactory.definirTempo(this.dificuldade).slice(0, 2).replace(/^0/, '') + 'h';
-    this.addLabel = this.objeto?.objectType == 'Ocupacao' ? 'Nova classe' : 'Nova tarefa';
+    this.addLabel = this.objeto?.objectType == 'Ocupacao' ? 'Nova classe' : this.inlineProjects ? 'Novo projeto' : 'Nova tarefa';
     // Keep the current page when the same entity is refreshed (it is re-fetched after every edit);
     // go back to the first page only when a different entity is shown.
     const key = this.objeto?.objectType ? `${trackByEntity(0, this.objeto)}:${this.dificuldade}:${this.subareaTipo}` : 'list';
@@ -169,6 +181,59 @@ export class CarouselComponent implements OnInit {
     return typeof data == 'string' ? data : date.toISOString().slice(0, 10);
   }
 
+  get inlineProjects(): boolean {
+    return this.subareaTipo == 'projeto' && this.objeto?.objectType == 'Classe' && !this.isListMode();
+  }
+
+  toggleProject(task: Task): void {
+    this.openProject = this.openProject == task.idtask ? undefined : task.idtask;
+    this.loadedProjects.add(task.idtask);
+  }
+
+  hasUnsaved(task: Task): boolean {
+    return this.boards?.some(board => board.taskId == task.idtask && board.dirty) ?? false;
+  }
+
+  projectSaved(idtask: number, result: any): void {
+    result.data = this.normalizeDate(result.data);
+    this.syncProjeto(idtask, result);
+    this.refreshProjects();
+  }
+
+  removeProject(task: Task): void {
+    const dialogRef = this.dialog.open(RemovalScreenDialogComponent, {
+      data: { title: `Excluir o projeto "${task.nome}"?` }
+    });
+    dialogRef.componentInstance.deleteClick.subscribe(() => {
+      this.projetoService.remover(task.idtask.toString()).subscribe(() => {
+        dialogRef.close();
+        // A collapsed board with unsaved changes would save the deleted project when destroyed.
+        this.boards?.filter(board => board.taskId == task.idtask).forEach(board => board.removed = true);
+        this.loadedProjects.delete(task.idtask);
+        this.syncProjeto(task.idtask);
+        this.refreshProjects();
+      });
+    });
+  }
+
+  private refreshProjects(): void {
+    this.lista = OrdemDependency.ordenar(this.refatorarLista(this.objeto.projeto));
+    this.paginas();
+  }
+
+  private updateObjeto(objeto: any): void {
+    this.objeto = objeto;
+    this.objetoChange.emit(objeto);
+  }
+
+  /** Replaces (or removes, without `replacement`) a project task in the class. */
+  private syncProjeto(idtask: number, replacement?: any): void {
+    const projeto = (this.objeto?.projeto ?? [])
+      .filter((item: any) => replacement != undefined || item.idtask != idtask)
+      .map((item: any) => item.idtask == idtask ? replacement : item);
+    this.updateObjeto({...this.objeto, projeto});
+  }
+
   private async saveCasual(casual: Array<any>): Promise<void> {
     // In the late / undefined lists (dificuldade 'any') `objeto` is a plain array, not a class:
     // writing it into the store replaced the selected occupation's classes with garbage.
@@ -177,7 +242,10 @@ export class CarouselComponent implements OnInit {
     }
     const saveClass: Classe = {...this.objeto};
     saveClass.casual = casual;
-    await this.registry.dispatcher('class', [saveClass]);
+    this.updateObjeto(saveClass);
+    const key = trackByEntity(0, saveClass);
+    const classes = (this.classes ?? [saveClass]).map(item => trackByEntity(0, item) == key ? saveClass : item);
+    await this.registry.dispatcher('class', classes);
   }
 
   add(): void{
@@ -221,7 +289,11 @@ export class CarouselComponent implements OnInit {
             this.projetoService.inserir(task).subscribe(
               it => {
                 this.lista.push(it)
-                this.objeto = {...this.objeto, projeto: [...(this.objeto.projeto ?? []), it]};
+                this.updateObjeto({...this.objeto, projeto: [...(this.objeto.projeto ?? []), it]});
+                if (this.inlineProjects) {
+                  this.openProject = it.idtask;
+                  this.loadedProjects.add(it.idtask);
+                }
                 this.paginas()
                 if(this.resto == 0){
                   this.right()
@@ -239,7 +311,7 @@ export class CarouselComponent implements OnInit {
             this.casualService.inserir(task).subscribe(
               it => {
                 this.lista.push(it)
-                this.objeto = {...this.objeto, casual: [...(this.objeto.casual ?? []), it]};
+                this.updateObjeto({...this.objeto, casual: [...(this.objeto.casual ?? []), it]});
                 this.paginas()
                 if(this.resto == 0){
                   this.right()
@@ -293,10 +365,12 @@ export class CarouselComponent implements OnInit {
           else if(result.etiqueta == 'success'){
             this.lista.splice(index, 1)
             this.paginas()
+            this.syncProjeto(task.idtask, result);
           }
           else{
             this.lista.splice(index, 1, result)
             this.paginas()
+            this.syncProjeto(task.idtask, result);
           }
         }
       );
@@ -308,6 +382,9 @@ export class CarouselComponent implements OnInit {
           this.paginas()
           if (this.isListMode()) {
             this.changed.emit();
+          }
+          else {
+            this.syncProjeto(task.idtask);
           }
         }
       )

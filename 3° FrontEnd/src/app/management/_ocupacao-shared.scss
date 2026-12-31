@@ -17,7 +17,7 @@
   &:focus-visible { outline: 2px solid var(--mym-accent); outline-offset: 2px; } }
 @media (prefers-reduced-motion: reduce) { .occ__toggle svg { transition: none; } }
 
-.occ__name { min-width: 0; width: 14ch; border: 1px solid transparent; border-radius: 8px; padding: 6px 8px; background: transparent;
+.occ__name { min-width: 0; width: 15ch; border: 1px solid transparent; border-radius: 8px; padding: 6px 8px; background: transparent;
   font: 600 20px var(--mym-font-display); color: var(--mym-ink);
   &:hover { border-color: var(--mym-border); }
   &:focus { outline: none; border-color: var(--mym-accent); background: var(--mym-surface); } }

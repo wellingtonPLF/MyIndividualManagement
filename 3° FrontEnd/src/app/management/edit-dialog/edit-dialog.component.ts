@@ -1,5 +1,5 @@
 import {Component, OnInit, Inject, Output, EventEmitter} from '@angular/core';
-import {MAT_DIALOG_DATA} from '@angular/material/dialog';
+import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
 import {AtividadeService} from "../../shared/service/atividade.service";
 import {Atividade} from "../../shared/model/atividade";
 import {JanelaService} from "../../shared/service/janela.service";
@@ -20,10 +20,12 @@ export class EditDialogComponent implements OnInit {
   atividade!: Atividade;
   subarea!: Subarea;
   janela!: Janela;
+  readonly titles: { [type: string]: string } = { atividade: 'Renomear atividade', janela: 'Renomear janela', subarea: 'Renomear subárea' };
   @Output() submitClicked = new EventEmitter<any>();
 
   constructor(@Inject(MAT_DIALOG_DATA) public data: any, private janelaService: JanelaService,
-              private atividadeService: AtividadeService, private subareaService: SubareaService) {
+              private atividadeService: AtividadeService, private subareaService: SubareaService,
+              private dialogRef: MatDialogRef<EditDialogComponent>) {
   }
 
   ngOnInit(): void {
@@ -82,6 +84,16 @@ export class EditDialogComponent implements OnInit {
           }
       })
     }
+  }
+
+  save(): void {
+    const nome = this.object.nome?.trim();
+    if (!nome) {
+      return;
+    }
+    this.object.nome = nome;
+    this.confirmButton();
+    this.dialogRef.close();
   }
 
   confirmButton(): void{

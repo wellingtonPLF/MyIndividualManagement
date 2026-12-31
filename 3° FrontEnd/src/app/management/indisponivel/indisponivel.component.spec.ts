@@ -1,25 +1,12 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 
 import { IndisponivelComponent } from './indisponivel.component';
 
 describe('IndisponivelComponent', () => {
-  let component: IndisponivelComponent;
-  let fixture: ComponentFixture<IndisponivelComponent>;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      declarations: [ IndisponivelComponent ]
-    })
-    .compileComponents();
-  });
-
-  beforeEach(() => {
-    fixture = TestBed.createComponent(IndisponivelComponent);
-    component = fixture.componentInstance;
+  it('can be closed', () => {
+    TestBed.configureTestingModule({ declarations: [IndisponivelComponent] });
+    const fixture = TestBed.createComponent(IndisponivelComponent);
     fixture.detectChanges();
-  });
-
-  it('should create', () => {
-    expect(component).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('button').textContent).toContain('Entendi');
   });
 });

@@ -5,7 +5,30 @@
     <span class="muted">· {{laneTime}} por tarefa</span>
   </div>
 
-  <div class="grid" *ngIf="lista != undefined">
+  <div class="projects" *ngIf="lista != undefined && inlineProjects">
+    <article *ngFor="let task of lista; let i = index; trackBy: trackByEntity" class="project-row">
+      <button type="button" class="project-row__toggle" (click)="toggleProject(task)" [attr.aria-expanded]="openProject == task.idtask"
+              [attr.aria-label]="(openProject == task.idtask ? 'Recolher ' : 'Abrir ') + task.nome">
+        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" [class.is-open]="openProject == task.idtask"><path d="M9 6l6 6-6 6"></path></svg>
+      </button>
+      <button type="button" class="project-row__summary" *ngIf="openProject != task.idtask" (click)="toggleProject(task)" tabindex="-1">
+        <span class="card__name">{{task.nome}}</span>
+        <span class="card__meta">{{cards[i].meta}}</span>
+        <span class="unsaved" *ngIf="hasUnsaved(task)">Não salvo</span>
+        <span class="status status--{{cards[i].status}}"><span aria-hidden="true">{{cards[i].icon}}</span> {{cards[i].statusLabel}}</span>
+      </button>
+      <button type="button" class="project-row__remove" *ngIf="openProject != task.idtask" (click)="removeProject(task)" [attr.aria-label]="'Excluir ' + task.nome">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 11v6M14 11v6"></path></svg>
+      </button>
+      <!-- Collapsing only hides the board, so what was typed is still there when it is opened again. -->
+      <app-task-project *ngIf="loadedProjects.has(task.idtask)" [hidden]="openProject != task.idtask" [taskId]="task.idtask"
+                        (submitClicked)="projectSaved(task.idtask, $event)"
+                        (cancelled)="openProject = undefined"></app-task-project>
+    </article>
+    <button type="button" class="project-add" (click)="add()">+ {{addLabel}}</button>
+  </div>
+
+  <div class="grid" *ngIf="lista != undefined && !inlineProjects">
     <button type="button" *ngFor="let card of cards; let i = index; trackBy: trackByIndex"
             class="card" [class.is-today]="card.today" (click)="show(i)">
       <span class="card__name">{{card.nome}}</span>

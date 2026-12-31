@@ -1,7 +1,8 @@
-<div id="removeDialog">
-  <div style="color: black">Deseja realmente executar essa ação?</div>
-  <div class="btns">
-    <button mat-dialog-close mat-raised-button (click)="remover()">Confirm</button>
-    <button mat-dialog-close mat-raised-button (click)="onCancel()">Cancel</button>
+<div class="mym-dialog" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+  <header class="mym-dialog__head"><h2 id="confirm-title">{{data.title}}</h2></header>
+  <p class="mym-dialog__text" id="confirm-text">{{data.message ?? 'Esta ação não pode ser desfeita.'}}</p>
+  <div class="mym-dialog__actions">
+    <button type="button" class="mym-btn mym-btn--outline" mat-dialog-close (click)="onCancel()">Cancelar</button>
+    <button type="button" class="mym-btn" [class.mym-btn--danger]="!data.safe" [class.mym-btn--primary]="data.safe" mat-dialog-close (click)="remover()">{{data.confirm ?? 'Excluir'}}</button>
   </div>
 </div>

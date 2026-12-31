@@ -43,7 +43,8 @@ export class OcupacaoNominalComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
   readonly trackByEntity = trackByEntity;
   // Difficulty lanes shown inside an open occupation (constant arrays: safe to bind in the template).
-  private static readonly CASUAL_LANES = ['easy', 'medium', 'hard'];
+  // The three casual lanes belong to style 1 (ocupacao-geral).
+  private static readonly CASUAL_LANES = ['easy'];
   private static readonly PROJECT_LANES = ['extreme'];
   get lanes(): Array<string> {
     return this.subarea?.tipo == 'projeto' ? OcupacaoNominalComponent.PROJECT_LANES : OcupacaoNominalComponent.CASUAL_LANES;
@@ -110,7 +111,8 @@ export class OcupacaoNominalComponent implements OnInit, OnDestroy {
   }
 
   private applyOcupations(ocupacoes: Array<Ocupacao>, position: number): void {
-    this.ocupacoes = ocupacoes;
+    // Only the first class is shown: it must be the same one that comes first in style 1.
+    this.ocupacoes = ocupacoes.map(item => ({...item, classes: OrdemDependency.ordenar(item.classes)}));
     if (this.ocupacoes.length == 0) {
       return;
     }
@@ -207,7 +209,9 @@ export class OcupacaoNominalComponent implements OnInit, OnDestroy {
 
   removerOccupation(index: number): void{
     if(index != 0){
-      let dialogRef = this.dialog.open(RemovalScreenDialogComponent);
+      let dialogRef = this.dialog.open(RemovalScreenDialogComponent, {
+      data: { title: `Excluir a ocupação "${this.ocupacoes[index].classes[0]?.nome}"?`, message: 'As tarefas dela também serão excluídas. Esta ação não pode ser desfeita.' }
+    });
       dialogRef.componentInstance.deleteClick.subscribe(
         _ =>{
           this.ocupacaoService.remover(this.ocupacoes[index].idocupacao).subscribe(

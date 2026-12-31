@@ -2,32 +2,24 @@
   <div id="taskName">
     <div>
       <input [(ngModel)]="task.nome"  maxlength="12" size="11" (focus)="inputDisable(gettingFocus)"
-             (keyup)="saveEdit($event)" spellcheck="false" #gettingFocus (click)="inputEnable(gettingFocus)">
-      <button mat-button  (click)="removerTask()" class="deleteTask">
-        <i [attr.aria-hidden]="'false'"  class="fas fa-trash"></i>
+             (keyup)="saveEdit($event)" spellcheck="false" #gettingFocus (click)="inputEnable(gettingFocus)" aria-label="Nome da tarefa">
+      <button mat-button  (click)="removerTask()" class="deleteTask" aria-label="Excluir tarefa">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 11v6M14 11v6"></path></svg>
       </button>
     </div>
   </div>
   <div>
     <div id="tempo">
-      <div id="miniMenu">
-        <div>
-          <div id="time">{{task.tempo}}</div>
-          <input type="date" [(ngModel)]="tempo">
-        </div>
-        <div>
-          <div class="choice">{{task.dificuldade}}</div>
-          <select (change)="changeEtiqueta($event)">
-            <option>{{etiqueta}}</option>
-            <option *ngIf="etiqueta != '\u2754'">&#x2754;</option>
-            <option *ngIf="etiqueta != '\u2714'">&#x2714;</option>
-            <option *ngIf="etiqueta != '\u274C'">&#x274C;</option>
-          </select>
-        </div>
-      </div>
+      <div id="time">{{task.tempo}}</div>
+      <input type="date" [(ngModel)]="tempo" aria-label="Data de conclusão">
+      <select class="etiqueta etiqueta--{{etiqueta}}" [ngModel]="etiqueta" (ngModelChange)="task.etiqueta = $event" aria-label="Situação">
+        <option value="undone">○ A fazer</option>
+        <option value="success">✓ Feita</option>
+        <option value="problem">✕ Problema</option>
+      </select>
     </div>
     <div id="descricao">
-      <textarea [(ngModel)]="task.descricao" rows="7" cols="57" spellcheck="false"></textarea>
+      <textarea [(ngModel)]="task.descricao" spellcheck="false" placeholder="Digite a descrição da tarefa..." aria-label="Descrição"></textarea>
     </div>
   </div>  
   <div id="confirmCancel">

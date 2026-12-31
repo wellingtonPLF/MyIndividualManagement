@@ -1,8 +1,10 @@
 <div *ngIf="subareas" class="subareas">
   <span class="template-name">Template · {{templateName}}</span>
 
-  <div class="pills" role="tablist" aria-label="Subáreas">
-    <div *ngFor="let subarea of subareas; let i = index; trackBy: trackByEntity" class="pill" [class.is-active]="index == i">
+  <div class="pills" role="tablist" aria-label="Subáreas" cdkDropList cdkDropListSortingDisabled (cdkDropListDropped)="dropSubarea($event)">
+    <div *ngFor="let subarea of subareas; let i = index; trackBy: trackByEntity" class="pill" [class.is-active]="index == i"
+         [class.drop-before]="dropGap == i" [class.drop-after]="dropGap == subareas.length && i == subareas.length - 1"
+         cdkDrag [cdkDragStartDelay]="dragDelay" [cdkDragDisabled]="savingOrder" (cdkDragMoved)="dragSubarea($event)">
       <button type="button" role="tab" class="pill__btn" [attr.aria-selected]="index == i" (click)="enviarSubarea(i)">{{subarea.nome}}</button>
       <ng-container *ngIf="index == i">
         <button type="button" class="pill__icon" (click)="editarSubarea(i)" [attr.aria-label]="'Editar subárea ' + subarea.nome">
@@ -21,6 +23,12 @@
     <select id="subarea-select" [ngModel]="selectedSubarea" (ngModelChange)="selectedSubarea = $event; enviarSubarea()">
       <option *ngFor="let subarea of subareas" [ngValue]="subarea">{{subarea.nome}}</option>
     </select>
+    <button type="button" class="pill__icon" (click)="moverSubarea(index, index - 1)" [disabled]="index == 0 || savingOrder" aria-label="Mover subárea para antes">
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg>
+    </button>
+    <button type="button" class="pill__icon" (click)="moverSubarea(index, index + 1)" [disabled]="index == subareas.length - 1 || savingOrder" aria-label="Mover subárea para depois">
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
+    </button>
     <button type="button" class="pill__icon" (click)="editarSubarea()" aria-label="Editar subárea">
       <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg>
     </button>

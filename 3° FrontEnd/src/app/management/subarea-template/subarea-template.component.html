@@ -1,32 +1,56 @@
-<div id="options" style="padding: 15px; background-color: #efefef">
-  <div id="closeBtn">
-    <i [attr.aria-hidden]="'false'" class="fas fa-times" mat-dialog-close></i>
-  </div>
-  <div *ngIf="janela != undefined">
-    <div id="listaDeSubarea">
-      <span>
-        <div class="subareaObject" *ngFor="let subarea of subareas">
-          <div class="subareaName" *ngIf="subarea != undefined">
-            {{subarea.nome}}
-          </div>
-          <div class="chooseOption"*ngIf="subarea != undefined">
-            <select style="width: 80px;" disabled>
-              <option>list</option>
-              <option>geral</option>
-            </select>
-            <select style="width: 80px"  disabled
-                    (change)="changeTipo($event, subarea)">
-              <option>{{subarea.tipo}}</option>
-              <option *ngIf="subarea.tipo != 'casual'">casual</option>
-              <option *ngIf="subarea.tipo != 'projeto'">projeto</option>
-            </select>
-          </div>
-        </div>
-        <div *ngIf="subareas.length >= qntDefault; else elseBlock">??</div>  
-        <ng-template #elseBlock>
-          <div class="undefinedSubarea" *ngFor="let x of counter(qntDefault - subareas.length)"></div>
-        </ng-template>
-      </span>
+<div class="styles">
+  <header class="head">
+    <h2>Estilo das subáreas</h2>
+    <button type="button" class="mym-icon-btn" mat-dialog-close aria-label="Fechar">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+    </button>
+  </header>
+
+  <div class="list" #scroll>
+  <div #list [style.min-height.px]="listHeight">
+  <section class="subarea" *ngFor="let subarea of subareas | slice:start:end" [attr.aria-busy]="saving == subarea.idsubarea">
+    <div class="subarea__head">
+      <h3>{{subarea.nome}}</h3>
+      <div class="types" role="group" [attr.aria-label]="'Tipo de tarefa de ' + subarea.nome">
+        <button type="button" [attr.aria-pressed]="subarea.tipo == 'casual'" [disabled]="saving != undefined" (click)="change(subarea, subarea.estilo, 'casual')">Casual</button>
+        <button type="button" [attr.aria-pressed]="subarea.tipo == 'projeto'" [disabled]="saving != undefined" (click)="change(subarea, 2, 'projeto')">Projeto</button>
+      </div>
     </div>
+    <div class="options" role="group" [attr.aria-label]="'Estilo de ' + subarea.nome">
+      <button type="button" class="option" [attr.aria-pressed]="subarea.estilo == 1" [disabled]="saving != undefined || subarea.tipo == 'projeto'" (click)="change(subarea, 1, subarea.tipo)">
+        <svg aria-hidden="true" width="56" height="36" viewBox="0 0 56 36" fill="currentColor"><rect width="56" height="7" rx="2" opacity="0.9"></rect><rect y="10" width="16" height="11" rx="2" opacity="0.35"></rect><rect x="20" y="10" width="16" height="11" rx="2" opacity="0.35"></rect><rect y="25" width="16" height="11" rx="2" opacity="0.35"></rect><rect x="20" y="25" width="16" height="11" rx="2" opacity="0.35"></rect><rect x="40" y="25" width="16" height="11" rx="2" opacity="0.35"></rect></svg>
+        <span class="option__text">
+          <strong>Com classes</strong>
+          <span>{{subarea.tipo == 'projeto' ? 'Indisponível para projetos por enquanto' : 'Várias classes, com Easy, Medium e Hard'}}</span>
+        </span>
+      </button>
+      <button type="button" class="option" [attr.aria-pressed]="subarea.estilo == 2" [disabled]="saving != undefined" (click)="change(subarea, 2, subarea.tipo)">
+        <svg aria-hidden="true" width="56" height="36" viewBox="0 0 56 36" fill="currentColor"><rect width="56" height="7" rx="2" opacity="0.9"></rect><rect y="12" width="16" height="16" rx="2" opacity="0.35"></rect><rect x="20" y="12" width="16" height="16" rx="2" opacity="0.35"></rect><rect x="40" y="12" width="16" height="16" rx="2" opacity="0.35"></rect></svg>
+        <span class="option__text">
+          <strong>Simples</strong>
+          <span>{{subarea.tipo == 'projeto' ? 'Uma lista de projetos por ocupação' : 'Uma lista por ocupação, só Easy'}}</span>
+        </span>
+      </button>
+    </div>
+    <p class="note" *ngIf="hiddenTasks(subarea) as hidden">
+      {{hidden == 1 ? '1 tarefa não aparece' : hidden + ' tarefas não aparecem'}} com esta escolha. Nada foi apagado: volte ao estilo ou tipo anterior para ver.
+    </p>
+  </section>
   </div>
+  </div>
+
+  <nav class="pages" aria-label="Páginas de subáreas" *ngIf="total > fit">
+    <span class="pages__info" role="status"><span class="wide">Mostrando </span>{{start + 1}}-{{end}} de {{total}}</span>
+    <select #select aria-label="Subáreas por página" (change)="resize(+select.value); scroll.scrollTop = 0">
+      <option *ngFor="let option of sizes" [value]="option" [selected]="option == size">{{option}}/pág</option>
+    </select>
+    <div class="pages__buttons">
+      <button type="button" aria-label="Página anterior" [disabled]="page == 1" (click)="goTo(page - 1, list.offsetHeight); scroll.scrollTop = 0">←<span class="wide"> Anterior</span></button>
+      <button type="button" class="pages__number" *ngFor="let number of pages" [attr.aria-label]="'Página ' + number" [attr.aria-current]="number == page ? 'page' : null" (click)="goTo(number, list.offsetHeight); scroll.scrollTop = 0">{{number}}</button>
+      <button type="button" aria-label="Próxima página" [disabled]="page == lastPage" (click)="goTo(page + 1, list.offsetHeight); scroll.scrollTop = 0"><span class="wide">Próxima </span>→</button>
+    </div>
+  </nav>
+
+  <p class="empty" *ngIf="subareas?.length == 0">Esta janela usa o template Do List, que tem um estilo próprio.</p>
+  <p class="empty" role="alert" *ngIf="loadError">Não foi possível carregar as subáreas.</p>
 </div>

@@ -95,7 +95,9 @@ export class ClasseCreationComponent implements OnInit, OnDestroy {
 
   removeClasse(): void{
     if(this.classe.ordem != 0){
-      let dialogRef = this.dialog.open(RemovalScreenDialogComponent);
+      let dialogRef = this.dialog.open(RemovalScreenDialogComponent, {
+      data: { title: `Excluir a classe "${this.classe.nome}"?`, message: 'As tarefas dela também serão excluídas. Esta ação não pode ser desfeita.' }
+    });
       dialogRef.componentInstance.deleteClick.subscribe(
         result =>{
           this.classeService.remover((this.classe.idclasse).toString()).subscribe(
@@ -109,11 +111,9 @@ export class ClasseCreationComponent implements OnInit, OnDestroy {
 
   showInfo(): void{
     this.dialog.open(ClasseInfoComponent, {
-      height: '520px',
       data: {
         datakey: this.classe.idclasse
       },
-      panelClass: ['dialogPadding','backgroundColorWhite'],
     });
   }
 

@@ -17,7 +17,6 @@ export class TaskDialogComponent implements OnInit, OnDestroy {
   timeout: any = null;
   task!: Casual;
   disable: number = 0
-  etiqueta!: string;
   tempo!: string;
   @Output() submitClicked = new EventEmitter<any>();
   @Output() removedClicked = new EventEmitter<any>();
@@ -34,7 +33,6 @@ export class TaskDialogComponent implements OnInit, OnDestroy {
           if(it.data != null){
             this.tempo = it.data.toString();
           }
-          this.etiqueta = this.checkEtiqueta(it.etiqueta);
       },
         error: _ => {
           this.task = {...task}
@@ -46,7 +44,6 @@ export class TaskDialogComponent implements OnInit, OnDestroy {
               this.tempo = date.toISOString().slice(0,10);
             }
           }
-          this.etiqueta = this.checkEtiqueta(task.etiqueta);
         }
       }
     )
@@ -86,7 +83,9 @@ export class TaskDialogComponent implements OnInit, OnDestroy {
   }
 
   removerTask(): void{
-    let dialogRef = this.dialog.open(RemovalScreenDialogComponent);
+    let dialogRef = this.dialog.open(RemovalScreenDialogComponent, {
+      data: { title: `Excluir a tarefa "${this.task.nome}"?` }
+    });
     dialogRef.componentInstance.deleteClick.subscribe(
       _ => {
         this.taskService.remover((this.task.idtask).toString()).subscribe(
@@ -144,27 +143,9 @@ export class TaskDialogComponent implements OnInit, OnDestroy {
     elemento.focus()
   }
 
-  checkEtiqueta(eqt: string): string{
-    if(eqt == 'success'){
-      return '\u2714'
-    }
-    if(eqt == 'problem'){
-      return '\u274C'
-    }
-    return '\u2754'
-  }
-
-  changeEtiqueta(event: any): void{
-    const etiqueta = event.target.value;
-    if(etiqueta == '\u2714'){
-      this.task.etiqueta = 'success'
-    }
-    else if(etiqueta == '\u274C'){
-      this.task.etiqueta = 'problem'
-    }
-    else{
-      this.task.etiqueta = 'undone'
-    }
+  /** Anything that is not done or a problem counts as not done yet. */
+  get etiqueta(): string {
+    return ['success', 'problem'].includes(this.task.etiqueta) ? this.task.etiqueta : 'undone';
   }
 
   /*
