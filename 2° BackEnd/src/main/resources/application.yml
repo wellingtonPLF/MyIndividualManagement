@@ -1,7 +1,7 @@
 #CORS
 config:
   cors:
-    url: ${URL_CORS}
+    url: http://localhost:4200/
 
 #JWT
 security:

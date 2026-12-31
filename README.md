@@ -47,11 +47,21 @@ Você pode visualizar o layout do projeto através da pasta prototipagem do pró
 
 ## 🚀 Como executar
 
-- Clone o repositório
-- Verifique se a versão do node é igual a 14.17.3 com: `nvm ls`
-- Instale as dependências com: `yarn install`
-- Inicie o backend com: `eclipse`
-- Inicie o frontend com: `yarn start`
+- Clone o repositório.
+- Verifique se a versão do Node.js é `14.17.3` com: `nvm ls`.
+- Instale as dependências com: `yarn install`.
+- Instale o Eclipse.
+- Preencha as variáveis de ambiente em **Run Configurations**:
+
+```env
+DATABASE=jdbc:postgresql://localhost:5432/mym
+PASSWORD=...
+SECRET_KEY=[Example](VGhpc0lzT25seUFNb2NrU2VjcmV0S2V5Rm9ySFMyNTY=)
+URL_CORS=http://localhost:4200/
+USERNAME=...
+```
+
+- Inicie o frontend com `yarn start` e o backend pelo Eclipse (**Run As**).
 
 Agora você pode acessar [`localhost:4200`](http://localhost:4200) do seu navegador.
 
