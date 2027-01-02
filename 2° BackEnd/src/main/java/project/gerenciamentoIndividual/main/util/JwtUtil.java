@@ -21,6 +21,8 @@ import project.gerenciamentoIndividual.main.model.Auth;
 @Service
 public class JwtUtil {
 	
+	private static final String REMEMBER = "remember";
+	
 	@Value("${security.jwt.secretKey}")
 	private String SECRET_KEY;
 
@@ -53,8 +55,14 @@ public class JwtUtil {
 	    return Keys.hmacShaKeyFor(keyBytes);
 	}
 
-	public String generateToken(Auth authDetails, TokenType type) {
+	/** The refresh token carries the "Remember me" choice, to keep it every time the tokens are renewed. */
+	public boolean isRemembered(String token) {
+		return Boolean.TRUE.equals(extractClaim(token, claims -> claims.get(REMEMBER)));
+	}
+
+	public String generateToken(Auth authDetails, TokenType type, boolean remember) {
 		Map<String, Object> extraClaims = new HashMap<>();
+		extraClaims.put(REMEMBER, remember);
 	    return Jwts
 	        .builder()
 	        .setClaims(extraClaims)

@@ -2,6 +2,7 @@ package project.gerenciamentoIndividual.main.model;
 
 import java.util.Date;
 
+import jakarta.persistence.DiscriminatorColumn;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -21,7 +22,9 @@ import project.gerenciamentoIndividual.main.serializer.TaskSerializer;
 
 @Entity
 @Table(name = "task")
-@Inheritance(strategy = InheritanceType.JOINED)
+// Casual and Projeto are rows of this same table, told apart by "tipo".
+@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
+@DiscriminatorColumn(name = "tipo")
 @JsonSerialize(using = TaskSerializer.class)
 public class Task{
 

@@ -9,6 +9,7 @@ public class AuthDTO  {
 	private String _email;
     private String _username;
     private Usuario _user;
+    private Boolean _remember = false;
 	
 	public AuthDTO() {}
 	
@@ -56,6 +57,14 @@ public class AuthDTO  {
 	}
 	public void setUser(Usuario user) {
 		this._user = user;
+	}
+
+	/** "Remember me": stay logged in after the browser is closed. */
+	public Boolean getRemember() {
+		return this._remember;
+	}
+	public void setRemember(Boolean remember) {
+		this._remember = remember;
 	}
 
 	@Override

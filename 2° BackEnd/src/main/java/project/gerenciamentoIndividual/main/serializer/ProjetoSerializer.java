@@ -16,14 +16,12 @@ public class ProjetoSerializer extends JsonSerializer<Projeto> {
     public void serialize(Projeto projeto, JsonGenerator jsonGenerator, SerializerProvider serializerProvider) throws IOException {
         jsonGenerator.writeStartObject();
         
-        jsonGenerator.writeStringField("planning", projeto.getPlanning());
-        jsonGenerator.writeStringField("fazer", projeto.getFazer());
-        jsonGenerator.writeStringField("pendencia", projeto.getPendencia());
-        jsonGenerator.writeStringField("analise", projeto.getAnalise());
-        jsonGenerator.writeStringField("bugs", projeto.getBugs());
-        jsonGenerator.writeStringField("melhorias", projeto.getMelhorias());
-        jsonGenerator.writeStringField("impedimentos", projeto.getImpedimentos());
         jsonGenerator.writeStringField("information", projeto.getInformation());
+        
+        // Only in the answers about one project, see Projeto.colunas
+        if (projeto.getColunas() != null) {
+        	serializerProvider.defaultSerializeField("colunas", projeto.getColunas(), jsonGenerator);
+        }
         
         jsonGenerator.writeNumberField("idtask", projeto.getIdtask());
         jsonGenerator.writeStringField("nome", projeto.getNome());

@@ -74,13 +74,13 @@ public class AuthenticationService implements UserDetailsService{
 			if(!valid) {
 				throw new UsernameNotFoundException("Incorrect Password, try again.");
 			}
-			String jwtToken = jwtService.generateToken(authDB, TokenType.ACCESS_TOKEN);
-			String refreshToken = jwtService.generateToken(authDB, TokenType.REFRESH_TOKEN);
+			boolean remember = Boolean.TRUE.equals(auth.getRemember());
+			String jwtToken = jwtService.generateToken(authDB, TokenType.ACCESS_TOKEN, remember);
+			String refreshToken = jwtService.generateToken(authDB, TokenType.REFRESH_TOKEN, remember);
 			response.setContentType(null);
 			Token jwt = new Token(jwtToken, authDB);
 			this.tokenService.insertUpdate(jwt);
-			CookieUtil.create(response, this.accessTokenName, jwtToken, request);
-			CookieUtil.create(response, this.refreshTokenName, refreshToken, request);			
+			this.createCookies(jwtToken, refreshToken, remember);
 			return new StatusResult<String>(HttpStatus.OK.value(), "Success!");
 		}
 		catch (Exception e) {
@@ -206,17 +206,24 @@ public class AuthenticationService implements UserDetailsService{
 			Auth authDB = this.authRepository.findById(Long.parseLong(authID)).orElseThrow(
 					() -> new AuthenticationExceptionResponse(JwtType.INVALID_USER.toString())
 			);
-			String jwtToken = jwtService.generateToken(authDB, TokenType.ACCESS_TOKEN);
-			String jwtRefresh = jwtService.generateToken(authDB, TokenType.REFRESH_TOKEN);
+			boolean remember = jwtService.isRemembered(refreshToken);
+			String jwtToken = jwtService.generateToken(authDB, TokenType.ACCESS_TOKEN, remember);
+			String jwtRefresh = jwtService.generateToken(authDB, TokenType.REFRESH_TOKEN, remember);
 			jwt.setToken(jwtToken);
 			this.tokenService.insertUpdate(jwt);
-			CookieUtil.create(response, this.accessTokenName, jwtToken, request);
-			CookieUtil.create(response, this.refreshTokenName, jwtRefresh , request);
+			this.createCookies(jwtToken, jwtRefresh, remember);
 			return new StatusResult<String>(HttpStatus.OK.value(), "Refresh Succefully Done");
 		}
 		else {
 			throw new AuthenticationExceptionResponse("Access Token not expired, also can't be refreshed");
 		}
+	}
+	
+	/** Both last as long as the refresh token, or only until the browser is closed. */
+	private void createCookies(String accessToken, String refreshToken, boolean remember) {
+		int maxAge = remember ? 60 * 60 * TokenType.REFRESH_TOKEN.getValue() : CookieUtil.SESSION;
+		CookieUtil.create(response, this.accessTokenName, accessToken, request, maxAge);
+		CookieUtil.create(response, this.refreshTokenName, refreshToken, request, maxAge);
 	}
 	
 	public StatusResult<?> logout() {

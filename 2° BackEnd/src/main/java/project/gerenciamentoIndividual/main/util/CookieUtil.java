@@ -15,11 +15,15 @@ public class CookieUtil {
 		return (cookieAccess != null) ? cookieAccess.getValue() : null;
 	}
 	
-	public static void create(HttpServletResponse httpServletResponse, String name, String value, HttpServletRequest req){
+	/** A cookie that the browser deletes when it is closed. */
+	public static final int SESSION = -1;
+	
+	/** @param maxAge in seconds, or {@link #SESSION} */
+	public static void create(HttpServletResponse httpServletResponse, String name, String value, HttpServletRequest req, int maxAge){
         Cookie cookie = new Cookie(name, value);
         cookie.setSecure(req.isSecure());
         cookie.setHttpOnly(true);
-        cookie.setMaxAge(60 * 60 * 24 * 365);
+        cookie.setMaxAge(maxAge);
         cookie.setDomain(req.getServerName());
         cookie.setPath("/");
         httpServletResponse.addCookie(cookie);

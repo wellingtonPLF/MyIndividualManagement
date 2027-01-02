@@ -1,6 +1,8 @@
 package project.gerenciamentoIndividual.main.controller;
 
 import project.gerenciamentoIndividual.main.dtoModel.AuthenticationDTO;
+import project.gerenciamentoIndividual.main.enumState.JwtType;
+import project.gerenciamentoIndividual.main.exception.AuthenticationExceptionResponse;
 import project.gerenciamentoIndividual.main.format.StatusResult;
 import project.gerenciamentoIndividual.main.model.Usuario;
 import project.gerenciamentoIndividual.main.service.UsuarioService;
@@ -48,6 +50,12 @@ public class UsuarioController {
 	public StatusResult<?> getAuthenticatedUser() {
 		try {
 			return this.usuarioService.getAuthenticatedUser();
+		} catch(AuthenticationExceptionResponse e) {
+			if (JwtType.EXPIRED_AT.toString().equals(e.getMessage())) {
+				// There is a session: the front-end renews it and asks again.
+				throw e;
+			}
+			return new StatusResult<String>(HttpStatus.UNAUTHORIZED.value(), "Error");
 		} catch(Exception e) {
 			return new StatusResult<String>(HttpStatus.UNAUTHORIZED.value(), "Error");
 		}

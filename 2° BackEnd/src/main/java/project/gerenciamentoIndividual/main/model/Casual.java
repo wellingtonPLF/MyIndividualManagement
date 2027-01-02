@@ -1,10 +1,10 @@
 package project.gerenciamentoIndividual.main.model;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.DiscriminatorValue;
 import jakarta.persistence.Entity;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
@@ -12,7 +12,7 @@ import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import project.gerenciamentoIndividual.main.serializer.CasualSerializer;
 
 @Entity
-@Table(name = "casual")
+@DiscriminatorValue("casual")
 @JsonSerialize(using = CasualSerializer.class)
 public class Casual extends Task{
 	
