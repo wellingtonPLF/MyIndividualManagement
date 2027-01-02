@@ -2,7 +2,7 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    background-color: #1976d2;
+    background-color: var(--mym-accent);
     height: 100%;
     color: white;
     text-align: center;
@@ -38,5 +38,5 @@
 }
 
 #outlimit button:hover {
-    border-color: rgb(11, 220, 235);
+    border-color: var(--mym-accent-soft);
 }

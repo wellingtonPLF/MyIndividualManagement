@@ -25,7 +25,7 @@
   &:focus-visible { outline: 2px solid var(--mym-accent); } }
 .happy-face { margin-top: 12px; text-align: center; font-size: 14px; color: var(--mym-subtle); cursor: default; }
 
-.cdk-drag-preview { box-shadow: 0 8px 20px -6px rgba(17, 24, 39, 0.35); }
+.cdk-drag-preview { box-shadow: 0 8px 20px -6px rgba(11, 37, 69, 0.35); }
 .cdk-drag-placeholder { opacity: 0.4; }
 .cdk-drag-animating { transition: transform 0.2s ease; }
 

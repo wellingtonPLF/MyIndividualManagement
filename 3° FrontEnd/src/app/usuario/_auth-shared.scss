@@ -1,0 +1,32 @@
+// Login and sign up: the same look as the first page.
+:host { display: block; }
+
+.auth { box-sizing: border-box; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 32px 16px;
+  background: var(--mym-ground); color: var(--mym-ink); font-family: var(--mym-font); }
+.auth a { color: var(--mym-accent); text-decoration: none;
+  &:hover { color: var(--mym-accent-strong); }
+  &:focus-visible { outline: 2px solid var(--mym-accent); outline-offset: 2px; border-radius: 4px; } }
+.auth .brand { display: flex; align-items: center; gap: 10px; color: var(--mym-ink); }
+.brand__mark { width: 36px; height: 36px; border-radius: 10px; background: var(--mym-accent); display: flex; align-items: center; justify-content: center; }
+.brand__name { font: 700 20px var(--mym-font-display); }
+
+.auth__card { box-sizing: border-box; width: 100%; max-width: 420px; padding: 32px; box-shadow: 0 16px 40px -24px rgba(11, 37, 69, 0.35);
+  h1 { margin: 0; font: 600 26px/1.2 var(--mym-font-display); } }
+.auth__lead { margin: 6px 0 24px; color: var(--mym-muted); font-size: 15px; line-height: 1.5; }
+.auth__form { display: flex; flex-direction: column; gap: 16px;
+  label { margin: 0; } }
+.auth .mym-field input { min-height: 44px; }
+
+// Input with the button that shows the password.
+.secret { position: relative;
+  input { padding-right: 48px; }
+  .mym-icon-btn { position: absolute; top: 2px; right: 2px; } }
+
+.auth__actions { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.auth__foot { margin: 0; color: var(--mym-muted); font-size: 14px; text-align: center;
+  a { font-weight: 600; } }
+
+@media (max-width: 480px) {
+  .auth { justify-content: flex-start; }
+  .auth__card { padding: 24px 20px; }
+}

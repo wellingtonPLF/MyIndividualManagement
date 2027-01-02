@@ -10,6 +10,8 @@ import {UsuarioFactory} from "../../shared/factoryDirectory/usuarioFactory";
 import { Auth } from 'src/app/shared/model/auth';
 import { AuthService } from 'src/app/shared/service/auth/auth.service';
 import { HttpStatusCode } from '@angular/common/http';
+import { Store } from '@ngrx/store';
+import { userAction } from 'src/app/shared/ngRx/action/system.action';
 
 @Component({
   selector: 'app-cadastro-usuario',
@@ -29,10 +31,18 @@ export class CadastroUsuarioComponent implements OnInit {
   //Validation
   reactiveForm!: FormGroup;
   invalid: Array<string> = [];
+  loading: boolean = false;
+  readonly passwordRules = [
+    { error: 'minlength', text: 'Pelo menos 8 caracteres' },
+    { error: 'hasNumber', text: 'Pelo menos 1 número' },
+    { error: 'hasCapitalCase', text: 'Pelo menos 1 letra maiúscula' },
+    { error: 'hasSmallCase', text: 'Pelo menos 1 letra minúscula' },
+    { error: 'hasSpecialCharacters', text: 'Pelo menos 3 caracteres especiais seguidos' }
+  ];
 
   constructor(private authService: AuthService, private templateService: TemplateService,
               private router: Router, private validate : SignupvalidationService,
-              private snackResult : MensagemService, private usuarioService: UsuarioService) {
+              private snackResult : MensagemService, private usuarioService: UsuarioService, private store: Store<any>) {
     this.auth = new Auth();
     this.usuario = new Usuario();
     this.reactiveForm = this.validate.createSignupForm();
@@ -44,35 +54,68 @@ export class CadastroUsuarioComponent implements OnInit {
     return this.reactiveForm.controls
   }
 
+  get usernameHint(): string {
+    return this.invalid.includes('nameInUse') ? 'Este usuário já existe.' : 'Use pelo menos 5 caracteres.';
+  }
+
+  get emailHint(): string {
+    return this.invalid.includes('emailInUse') ? 'Este e-mail já está em uso.' : 'Digite um e-mail válido.';
+  }
+
   validateSignUp(): void{
+    if (this.loading) {
+      return;
+    }
     this.invalid = []
 
     if(!this.reactiveForm.invalid){
 
-      this.templateService.pesquisarPorId(1).subscribe(
-        result => {
+      this.loading = true;
+      this.templateService.pesquisarPorId(1).subscribe({
+        error: _ => {
+          this.loading = false;
+          this.snackResult.error('Não foi possível conectar ao servidor.');
+        },
+        next: result => {
           UsuarioFactory.criarUsuario(result, this.usuario);
           this.usuario.nome = this.auth.username ?? '';
           this.usuarioService.inserir({auth: this.auth, user: this.usuario}).subscribe({
               next: _ => {
                 this.snackResult.success("Cadastro realizado com sucesso!")
-                this.router.navigate(['management'])
+                // The store still has the user without an account.
+                this.usuarioService.getAuthenticatedUser().subscribe({
+                  next: it => {
+                    if (parseInt(it.status) != HttpStatusCode.Unauthorized) {
+                      this.store.dispatch(userAction(it.data))
+                    }
+                    this.router.navigate(['management'])
+                  },
+                  error: _ => this.router.navigate(['management'])
+                })
               },
               error: e => {
+                this.loading = false;
                 this.usuario.atividades = []
-                if(e.status == HttpStatusCode.InternalServerError){
+                const message = String(e.error?.error ?? '');
+                if(message.includes('limit user')){
+                  this.snackResult.error('O limite de usuários foi atingido.');
+                }
+                else if(e.status == HttpStatusCode.InternalServerError && message.includes('username')){
                   this.invalid.push('username')
                   this.invalid.push('nameInUse')
                 }
-                if(e.status == HttpStatusCode.BadRequest){
+                else if(e.status == HttpStatusCode.BadRequest){
                   this.invalid.push('email')
                   this.invalid.push('emailInUse')
+                }
+                else {
+                  this.snackResult.error('Não foi possível criar a conta. Tente novamente.');
                 }
               }
             }
           )
         }
-      )
+      })
     }
     else{
       if(this.reactiveForm.controls.password.errors){

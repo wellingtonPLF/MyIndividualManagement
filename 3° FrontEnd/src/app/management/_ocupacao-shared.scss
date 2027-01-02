@@ -23,7 +23,11 @@
   &:focus { outline: none; border-color: var(--mym-accent); background: var(--mym-surface); } }
 .occ__heading { margin: 0; font: 600 20px var(--mym-font-display); }
 
-.badge { padding: 4px 10px; border-radius: 999px; background: var(--mym-accent-soft); color: var(--mym-accent-strong); font-size: 12px; font-weight: 600; }
+.badge { padding: 4px 10px; border-radius: 999px; background: var(--mym-accent-soft); color: var(--mym-accent-strong); font-size: 12px; font-weight: 600;
+  &[data-level="easy"] { background: var(--mym-easy-soft); color: var(--mym-easy-ink); }
+  &[data-level="medium"] { background: var(--mym-medium-soft); color: var(--mym-medium-ink); }
+  &[data-level="hard"] { background: var(--mym-hard-soft); color: var(--mym-hard-ink); }
+  &[data-level="extreme"] { background: var(--mym-extreme-soft); color: var(--mym-extreme-ink); } }
 .count { padding: 3px 9px; border-radius: 999px; background: var(--mym-border-soft); color: var(--mym-ink-2); font-size: 12px; font-weight: 600; }
 .muted { font-size: 13px; color: var(--mym-subtle); }
 
@@ -31,5 +35,5 @@
 .empty { margin: 0; font-size: 14px; color: var(--mym-subtle); }
 
 .add-occ { min-height: 48px; border-radius: 16px; border: 1px dashed var(--mym-border-dashed); background: transparent;
-  color: var(--mym-muted); font: 500 14px var(--mym-font); cursor: pointer;
-  &:hover { color: var(--mym-ink); border-color: var(--mym-muted); } }
+  color: var(--mym-accent); font: 500 14px var(--mym-font); cursor: pointer;
+  &:hover { color: var(--mym-accent-strong); border-color: var(--mym-accent); } }

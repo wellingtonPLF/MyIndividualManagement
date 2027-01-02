@@ -22,5 +22,9 @@ export class CustomValidators {
     if (password !== confirmPassword) {
       control.get('confirmPassword')?.setErrors({ NoPassswordMatch: true });
     }
+    else if (control.get('confirmPassword')?.hasError('NoPassswordMatch')) {
+      // The password was corrected after the confirmation.
+      control.get('confirmPassword')?.setErrors(null);
+    }
   }
 }

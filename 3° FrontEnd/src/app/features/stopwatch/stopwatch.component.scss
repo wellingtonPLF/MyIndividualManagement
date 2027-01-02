@@ -1,20 +1,20 @@
 :host { display: block; font-family: var(--mym-font); }
-.timer { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; border-radius: 14px; background: var(--mym-ink); color: #FFFFFF; }
+.timer { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; border-radius: 14px; background: var(--mym-surface); color: var(--mym-ink); box-shadow: inset 0 0 0 1px var(--mym-border); }
 .timer__time { display: flex; align-items: center; gap: 2px; margin-right: 4px;
   font: 600 26px var(--mym-font-display); font-variant-numeric: tabular-nums;
-  input { width: 2.1ch; padding: 0; border: none; border-radius: 4px; background: transparent; color: #FFFFFF; text-align: center;
+  input { width: 2.1ch; padding: 0; border: none; border-radius: 4px; background: transparent; color: var(--mym-ink); text-align: center;
     font: inherit; -moz-appearance: textfield; appearance: textfield;
     &::-webkit-outer-spin-button, &::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
     &:focus { outline: 2px solid var(--mym-accent); }
-    &:disabled { color: #FFFFFF; } } }
-.timer__btn { min-width: 40px; height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--mym-muted); background: transparent; color: #FFFFFF;
+    &:disabled { color: var(--mym-accent); } } }
+.timer__btn { min-width: 40px; height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--mym-accent-soft); background: var(--mym-accent-soft); color: var(--mym-accent-strong);
   font: 500 13px var(--mym-font); cursor: pointer;
-  &:hover:not(:disabled) { border-color: #C7CDD6; }
+  &:hover:not(:disabled) { border-color: var(--mym-accent); }
   &:disabled { opacity: 0.45; cursor: default; } }
-.timer__btn--light { background: #FFFFFF; border-color: #FFFFFF; color: var(--mym-ink); font-weight: 600; }
-.timer__icon { width: 40px; height: 40px; border: none; border-radius: 8px; background: transparent; color: #C7CDD6; cursor: pointer;
-  display: flex; align-items: center; justify-content: center; &:hover { color: #FFFFFF; background: rgba(255,255,255,0.1); } }
+.timer__btn--light { background: var(--mym-accent); border-color: var(--mym-accent); color: #FFFFFF; font-weight: 600; }
+.timer__icon { width: 40px; height: 40px; border: none; border-radius: 8px; background: transparent; color: var(--mym-muted); cursor: pointer;
+  display: flex; align-items: center; justify-content: center; &:hover { color: var(--mym-ink); background: var(--mym-border-soft); } }
 .timer__play { width: 44px; height: 44px; border: none; border-radius: 10px; background: var(--mym-accent); cursor: pointer;
   display: flex; align-items: center; justify-content: center; &:hover { background: var(--mym-accent-strong); } }
 .timer__ring { font-weight: 600; padding-right: 6px; }
-button:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }
+button:focus-visible { outline: 2px solid var(--mym-accent); outline-offset: 2px; }

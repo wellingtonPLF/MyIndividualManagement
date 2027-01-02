@@ -1,82 +1,77 @@
-<script src="//cdnjs.cloudflare.com/ajax/libs/jquery/3.2.1/jquery.min.js"></script>
-<link href="//maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css" rel="stylesheet" id="bootstrap-css">
-<script src="//maxcdn.bootstrapcdn.com/bootstrap/4.0.0/js/bootstrap.min.js"></script>
+<div class="auth">
+  <a routerLink="/" class="brand" aria-label="MyM, início">
+    <span class="brand__mark">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 10-10"></path></svg>
+    </span>
+    <span class="brand__name">MyM</span>
+  </a>
 
-<div class="authentication">
-  <div class="containerAuth">
-    <h3><b>Cadastre-se</b></h3>
-    <form class="inputAuth" [formGroup]="reactiveForm">
+  <main class="mym-card auth__card">
+    <h1>Criar conta</h1>
+    <p class="auth__lead">Leva menos de um minuto para montar seu espaço.</p>
+
+    <form class="auth__form" [formGroup]="reactiveForm" (ngSubmit)="validateSignUp()">
       <!-- UserName Validation -->
-      <div style="display: flex; flex-direction: column"
-           [ngClass]="{'red': invalid.includes('username')}">
-        <div id="username" style="display: flex;">
-          <label class="boldertext">Username:</label>
-          <div [ngClass]="{'doubt': true, 'displayNone': !invalid.includes('username'),
-          'invalidToolTip': invalid.includes('atleastfive'), 'inUse': invalid.includes('nameInUse')}">
-            <i [attr.aria-hidden]="'false'" class="fas fa-question-circle" data-tooltip="Name already used!"
-               invalid-tooltip="At least 5 characters!"></i>
-          </div>
+      <div class="mym-field" [class.red]="invalid.includes('username')">
+        <div class="label">
+          <label for="username">Usuário</label>
+          <span class="doubt" tabindex="0" role="img" *ngIf="invalid.includes('username')" [attr.data-tooltip]="usernameHint" [attr.aria-label]="usernameHint">
+            <i aria-hidden="true" class="fas fa-question-circle"></i>
+          </span>
         </div>
-        <input [(ngModel)]='auth.username' formControlName="username">
+        <input id="username" [(ngModel)]="auth.username" formControlName="username" autocomplete="username" autocapitalize="none" spellcheck="false">
       </div>
+
       <!-- Password Validation -->
-      <div [ngClass]="{'red': invalid.includes('password')}">
-        <div id="password" style="display: flex">
-          <label class="boldertext">Password:</label>
-          <div id="validation">
-            <div [ngClass]="{'greenToolTip': !validations().password.hasError('minlength')}"
-                 *ngIf="!validations().password.hasError('required')"
-                 data-tooltip="Must be at least 8 characters!"></div>
-            <div [ngClass]="{'greenToolTip': !validations().password.hasError('hasNumber')}"
-                 *ngIf="!validations().password.hasError('required')"
-                 data-tooltip="Must contain at least 1 number!"></div>
-            <div [ngClass]="{'greenToolTip': !validations().password.hasError('hasCapitalCase')}"
-                 *ngIf="!validations().password.hasError('required')"
-                 data-tooltip="Must contain at least 1 letter in capital case!"></div>
-            <div [ngClass]="{'greenToolTip': !validations().password.hasError('hasSmallCase')}"
-                 *ngIf="!validations().password.hasError('required')"
-                 data-tooltip="Must contain at least 1 letter in small case!"></div>
-            <div [ngClass]="{'greenToolTip': !validations().password.hasError('hasSpecialCharacters')}"
-                 *ngIf="!validations().password.hasError('required')"
-                 data-tooltip="Must contain at least 3 special character!"></div>
+      <div class="mym-field" [class.red]="invalid.includes('password')">
+        <div class="label">
+          <label for="password">Senha</label>
+          <div class="rules" *ngIf="!validations().password.hasError('required')">
+            <span *ngFor="let rule of passwordRules" class="rule" tabindex="0" role="img" [class.is-ok]="!validations().password.hasError(rule.error)"
+                  [attr.data-tooltip]="rule.text" [attr.aria-label]="rule.text + (validations().password.hasError(rule.error) ? ': falta' : ': ok')"></span>
           </div>
         </div>
-        <div class="changingeye">
-          <input [(ngModel)]='auth.password' [type]="password" autocomplete="new-password"
-                 formControlName="password">
-          <div (click)="showpassword('password')" class="eye">
-            <i [attr.aria-hidden]="'false'" [ngClass]="{'fas fa-eye': !showPassword, 'far fa-eye-slash': showPassword}"></i>
-          </div>
+        <div class="secret">
+          <input id="password" [(ngModel)]="auth.password" [type]="password" autocomplete="new-password" formControlName="password">
+          <button type="button" class="mym-icon-btn" (click)="showpassword('password')" [attr.aria-label]="showPassword ? 'Ocultar senha' : 'Mostrar senha'">
+            <i aria-hidden="true" [ngClass]="showPassword ? 'far fa-eye-slash' : 'fas fa-eye'"></i>
+          </button>
         </div>
       </div>
+
       <!-- ConfirmPassword Validation -->
-      <div [ngClass]="{'red': invalid.includes('confirmPassword')}">
-        <label class="boldertext">Confirm Password:</label>
-        <div class="changingeye">
-          <input [type]="repeatpassword" autocomplete="new-password" formControlName="confirmPassword">
-          <div (click)="showpassword('confirmPassword')" class="eye">
-            <i [attr.aria-hidden]="'false'" [ngClass]="{'fas fa-eye': !showConfirmPassword, 'far fa-eye-slash': showConfirmPassword}"></i>
-          </div>
+      <div class="mym-field" [class.red]="invalid.includes('confirmPassword')">
+        <div class="label">
+          <label for="confirmPassword">Confirmar senha</label>
+          <span class="doubt" tabindex="0" role="img" *ngIf="invalid.includes('confirmPassword')" data-tooltip="Repita a mesma senha." aria-label="Repita a mesma senha.">
+            <i aria-hidden="true" class="fas fa-question-circle"></i>
+          </span>
+        </div>
+        <div class="secret">
+          <input id="confirmPassword" [type]="repeatpassword" autocomplete="new-password" formControlName="confirmPassword">
+          <button type="button" class="mym-icon-btn" (click)="showpassword('confirmPassword')" [attr.aria-label]="showConfirmPassword ? 'Ocultar confirmação' : 'Mostrar confirmação'">
+            <i aria-hidden="true" [ngClass]="showConfirmPassword ? 'far fa-eye-slash' : 'fas fa-eye'"></i>
+          </button>
         </div>
       </div>
+
       <!-- Email Validation -->
-      <div id="email" [ngClass]="{'red': invalid.includes('email')}">
-        <div style="display: flex;">
-          <label class="boldertext">Email:</label>
-          <div [ngClass]="{'doubt': true, 'displayNone': !invalid.includes('email'),
-          'invalidToolTip': invalid.includes('fakeMail'), 'inUse': invalid.includes('emailInUse')}">
-            <i [attr.aria-hidden]="'false'" class="fas fa-question-circle"
-               data-tooltip="E-mail already in use!" invalid-tooltip="Email inexistente!"></i>
-          </div>
+      <div class="mym-field" [class.red]="invalid.includes('email')">
+        <div class="label">
+          <label for="email">E-mail</label>
+          <span class="doubt" tabindex="0" role="img" *ngIf="invalid.includes('email')" [attr.data-tooltip]="emailHint" [attr.aria-label]="emailHint">
+            <i aria-hidden="true" class="fas fa-question-circle"></i>
+          </span>
         </div>
-        <input placeholder="Ex: my_email@example.com" [(ngModel)]='usuario.email' formControlName="email">
+        <input id="email" type="email" placeholder="Ex.: meu_email@exemplo.com" [(ngModel)]="usuario.email" formControlName="email" autocomplete="email">
       </div>
-      <!-- Submit Point -->
-      <div class="buttonAuth">
-        <button mat-button (click)="validateSignUp()">Confirmar</button>
-        <button mat-button [routerLink]="['']">Cancelar</button>
+
+      <div class="auth__actions">
+        <button type="submit" class="mym-btn mym-btn--primary" [disabled]="loading">{{loading ? 'Criando…' : 'Criar conta'}}</button>
+        <button type="button" class="mym-btn mym-btn--ghost" routerLink="/">Cancelar</button>
       </div>
-      <!-- EveryThing is Done! -->
     </form>
-  </div>
+  </main>
+
+  <p class="auth__foot">Já tem conta? <a routerLink="/login">Entrar</a></p>
 </div>

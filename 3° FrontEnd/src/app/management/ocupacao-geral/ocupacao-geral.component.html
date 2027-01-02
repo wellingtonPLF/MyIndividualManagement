@@ -6,7 +6,7 @@
                 [attr.aria-label]="(show == i ? 'Recolher ' : 'Abrir ') + ocupacao.nome">
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" [class.is-open]="show == i"><path d="M9 6l6 6-6 6"></path></svg>
         </button>
-        <input class="occ__name" [ngModel]="ocupacao.nome" maxlength="12" (keyup)="saveEdit($event, i)"
+        <input class="occ__name" [ngModel]="ocupacao.nome" maxlength="12" (input)="saveEdit($event, i)" (change)="saveEdit($event, i)"
                spellcheck="false" [attr.aria-label]="'Nome da ocupação ' + (i + 1)">
         <span class="muted">{{ocupacao.classes.length || 0}} {{ocupacao.classes.length == 1 ? 'classe' : 'classes'}}</span>
       </div>
@@ -24,7 +24,7 @@
                     [attr.aria-label]="(isClasseOpen(ocupacao, classe) ? 'Recolher ' : 'Abrir ') + classe.nome">
               <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" [class.is-open]="isClasseOpen(ocupacao, classe)"><path d="M9 6l6 6-6 6"></path></svg>
             </button>
-            <input class="classe__name" [ngModel]="classe.nome" maxlength="12" (keyup)="saveClasse($event, i, classe)"
+            <input class="classe__name" [ngModel]="classe.nome" maxlength="12" (input)="saveClasse($event, i, classe)" (change)="saveClasse($event, i, classe)"
                    spellcheck="false" [attr.aria-label]="'Nome da classe ' + (j + 1)">
             <span class="muted">{{openTasks(classe)}} {{openTasks(classe) == 1 ? 'tarefa aberta' : 'tarefas abertas'}}</span>
           </div>

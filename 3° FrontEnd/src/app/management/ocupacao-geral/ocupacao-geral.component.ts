@@ -16,6 +16,7 @@ import { FuncShareService } from 'src/app/shared/utils/func-share.service';
 import { ScreenWidthSize } from 'src/app/shared/enum/screenWidthSize';
 import { Store } from '@ngrx/store';
 import { Observable, Subject, Subscription, takeUntil } from 'rxjs';
+import { MensagemService } from 'src/app/shared/service/mensagem.service';
 import { trackByEntity } from 'src/app/shared/utils/track-by';
 import { RegistryStore } from 'src/app/shared/ngRx/registryStore';
 import { DataService } from 'src/app/shared/service/data.service';
@@ -59,7 +60,7 @@ export class OcupacaoGeralComponent implements OnInit, OnDestroy {
   constructor(private ocupacaoService: OcupacaoService, private dialog: MatDialog, 
       private fshare: FuncShareService, private registry: RegistryStore,
       private templateService: TemplateService, private subareaService: SubareaService, 
-      private classeService: ClasseService, private dataService: DataService, private store: Store<any>) {
+      private classeService: ClasseService, private dataService: DataService, private store: Store<any>, private mensagem: MensagemService) {
     this.ocupation$ = this.store.select('ocupationReducer');
     this.variable$ = this.store.select('leftSideReducer');
     this.fshare.getClickEvent().pipe(takeUntil(this.destroy$)).subscribe(
@@ -132,9 +133,8 @@ export class OcupacaoGeralComponent implements OnInit, OnDestroy {
     }
     // The open occupation must be the one the store points to, otherwise edits made in the
     // carousels (RegistryStore.dispatcher) are written into another occupation.
-    const subareaKey = `${this.subarea?.idsubarea}:${this.subarea?.ordem}`;
-    if (this.lastSubareaKey != subareaKey) {
-      this.lastSubareaKey = subareaKey;
+    if (this.lastSubareaKey != this.subareaKey) {
+      this.lastSubareaKey = this.subareaKey;
       this.show = safePosition;
     }
     this.store.dispatch({type: 'class', payload: { list: [...this.ocupacoes[safePosition].classes], parent: this.ocupacoes[safePosition] }})
@@ -168,8 +168,10 @@ export class OcupacaoGeralComponent implements OnInit, OnDestroy {
           ocupation.nome = "New";
           ocupation.subarea = this.subarea;
           this.ocupacaoService.inserir(ocupation).subscribe(
-            it => {
+            async it => {
               this.ocupacoes.push(it)
+              // Also in the store: edits inside of the new occupation are written there.
+              await this.registry.dispatcher('ocupation', [...this.ocupacoes]);
             }
           )
         },
@@ -188,34 +190,40 @@ export class OcupacaoGeralComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** While typing (`input`) it waits; on Enter or when leaving the field (`change`) it saves right away. */
   saveEdit(event: any, i: number) {
     clearTimeout(this.timeout);
-    var $this = this;
-    this.timeout = setTimeout(function () {
-      if (event.keyCode != 13) {
-        $this.executeListing(event.target.value, i);
+    const field = event.target;
+    if (event.type == 'change') {
+      if (field.value == '') {
+        field.value = this.ocupacoes[i].nome;
       }
-    }, 1500);
+      this.executeListing(field.value, i);
+    }
+    else {
+      this.timeout = setTimeout(() => this.executeListing(field.value, i), 1500);
+    }
+  }
+
+  private get subareaKey(): string {
+    return `${this.subarea?.idsubarea}:${this.subarea?.ordem}`;
   }
 
   private executeListing(value: string, index: number) {
-    if(value != ''){
+    if(value != '' && value != this.ocupacoes[index].nome){
       const ocupation = {...this.ocupacoes[index]}
-      ocupation.nome = value      
+      ocupation.nome = value
       ocupation.subarea = {...this.subarea};
-
-      this.ocupacaoService.atualizar(ocupation).subscribe(
-        {
-          next: async _ => {
-            this.ocupacoes.splice(index, 1, ocupation)
-            await this.registry.dispatcher('ocupation', [...this.ocupacoes]);
-          },
-          error: async _ => {
-            this.ocupacoes.splice(index, 1, ocupation)
-            await this.registry.dispatcher('ocupation', [...this.ocupacoes]);
-          }
+      const subareaKey = this.subareaKey;
+      const update = async () => {
+        // Another subarea may have been opened meanwhile: this list is not of that one.
+        if (this.destroy$.isStopped || this.subareaKey != subareaKey) {
+          return;
         }
-      )
+        this.ocupacoes.splice(index, 1, {...this.ocupacoes[index], nome: value})
+        await this.registry.dispatcher('ocupation', [...this.ocupacoes]);
+      };
+      this.ocupacaoService.atualizar(ocupation).subscribe({ next: update, error: update })
     }
   }
 
@@ -226,16 +234,20 @@ export class OcupacaoGeralComponent implements OnInit, OnDestroy {
     });
       dialogRef.componentInstance.deleteClick.subscribe(
         _ =>{
-          this.ocupacaoService.remover(this.ocupacoes[index].idocupacao).subscribe(
-          {
-            next: async _ => {
-              this.ocupacoes.splice(index, 1)
-              await this.registry.dispatcher('ocupation', [...this.ocupacoes]);
-            },
-            error: async _ => {
-              this.ocupacoes.splice(index, 1)
-              await this.registry.dispatcher('ocupation', [...this.ocupacoes]);
+          const id = this.ocupacoes[index].idocupacao;
+          const remove = async () => {
+            this.ocupacoes.splice(index, 1);
+            if (this.show != undefined && index <= this.show) {
+              // The open one was removed or moves one position up; the store must point to the same one.
+              this.show -= 1;
+              this.store.dispatch({type: 'ocupation', payload: { list: [...this.ocupacoes], position: this.show, local: true }})
             }
+            await this.registry.dispatcher('ocupation', [...this.ocupacoes]);
+          };
+          this.ocupacaoService.remover(id).subscribe({
+            next: remove,
+            // Without an account the occupation only exists here.
+            error: _ => id ? this.mensagem.error('Não foi possível excluir a ocupação.') : remove()
           })
         })
     }
@@ -292,21 +304,36 @@ export class OcupacaoGeralComponent implements OnInit, OnDestroy {
     clearTimeout(this.classeTimeout);
     const nome = event.target.value;
     if (nome == '' || nome == classe.nome) {
+      if (event.type == 'change') {
+        event.target.value = classe.nome;
+      }
       return;
     }
-    this.classeTimeout = setTimeout(() => {
+    const subareaKey = this.subareaKey;
+    const rename = () => {
+      if (!this.destroy$.isStopped && this.subareaKey == subareaKey) {
+        this.renameClasse(index, classe, nome);
+      }
+    };
+    const save = () => {
       // Load the class again: sending an old copy could overwrite its tasks.
       this.classeService.pesquisarPorId(classe.idclasse).subscribe({
         next: current => {
           this.classeService.pesquisarOcupacaoPorIdClasse(classe.idclasse).subscribe(ocupacao => {
             this.classeService.atualizar({...current, nome, ocupacao}).subscribe(
-              _ => this.renameClasse(index, classe, nome)
+              _ => rename()
             )
           })
         },
-        error: _ => this.renameClasse(index, classe, nome)
+        error: _ => rename()
       })
-    }, 1000);
+    };
+    if (event.type == 'change') {
+      save();
+    }
+    else {
+      this.classeTimeout = setTimeout(save, 1000);
+    }
   }
 
   private async renameClasse(index: number, classe: Classe, nome: string): Promise<void> {

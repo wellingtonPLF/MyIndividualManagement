@@ -55,12 +55,7 @@ export class TaskDialogComponent implements OnInit, OnDestroy {
 
   saveEdit(event: any) {
     clearTimeout(this.timeout);
-    var $this = this;
-    this.timeout = setTimeout(function () {
-      if (event.keyCode != 13) {
-        $this.executeListing(event.target.value);
-      }
-    }, 2000);
+    this.timeout = setTimeout(() => this.executeListing(event.target.value), event.key == 'Enter' ? 0 : 2000);
   }
 
   private executeListing(value: string) {
@@ -88,7 +83,7 @@ export class TaskDialogComponent implements OnInit, OnDestroy {
     });
     dialogRef.componentInstance.deleteClick.subscribe(
       _ => {
-        this.taskService.remover((this.task.idtask).toString()).subscribe(
+        this.taskService.remover(String(this.task.idtask)).subscribe(
         {
           next: (x: any) => {
             this.removedClicked.emit()

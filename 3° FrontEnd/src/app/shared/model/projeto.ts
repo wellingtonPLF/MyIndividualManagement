@@ -1,12 +1,8 @@
+import {Coluna} from "./coluna";
 import {Task} from "./task";
 
 export class Projeto extends Task{
-  planning!: string;
-  fazer!: string;
-  pendencia!: string;
-  analise!: string;
-  bugs!: string;
-  melhorias!: string;
-  impedimentos!: string;
   information!: string;
+  // Only in the answers about one project; saving without it keeps the board.
+  colunas?: Array<Coluna>;
 }

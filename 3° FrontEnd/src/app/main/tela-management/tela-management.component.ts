@@ -5,6 +5,7 @@ import {Usuario} from "../../shared/model/usuario";
 import {Atividade} from "../../shared/model/atividade";
 import { FuncShareService } from 'src/app/shared/utils/func-share.service';
 import { ScreenWidthSize } from 'src/app/shared/enum/screenWidthSize';
+import { Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { Observable, Subscription } from 'rxjs';
 import { UsuarioService } from 'src/app/shared/service/usuario.service';
@@ -31,7 +32,7 @@ export class TelaManagementComponent implements OnInit, OnDestroy {
   activity$!: Observable<any>;
 
   constructor(private fshare: FuncShareService, private authService: AuthService,
-              private store: Store<any>, private userService: UsuarioService) {
+              private store: Store<any>, private userService: UsuarioService, private router: Router) {
     this.atividade = new Atividade('');
     this.usuario = new Usuario();
     this.user$ = this.store.select('userReducer');
@@ -86,8 +87,9 @@ export class TelaManagementComponent implements OnInit, OnDestroy {
   signOut(): void{
     this.authService.logOut().subscribe(
       {
-        next: _ => {},
-        error: _ => {}
+        // Only after the session ends: the first page asks if there is one.
+        next: _ => this.router.navigate(['']),
+        error: _ => this.router.navigate([''])
       }
     )
   }

@@ -8,6 +8,7 @@ import {OrdemDependency} from "../../shared/solid/ordemDependency";
 import {ClasseFactory} from "../../shared/factoryDirectory/classeFactory";
 import {TaskDialogComponent} from "../task-dialog/task-dialog.component";
 import {MatDialog, MatDialogRef} from "@angular/material/dialog";
+import {forkJoin, switchMap} from "rxjs";
 import {TaskFactory} from "../../shared/factoryDirectory/taskFactory";
 import {TaskService} from "../../shared/service/task.service";
 import {ClasseCreationComponent} from "../classe-creation/classe-creation.component";
@@ -65,20 +66,23 @@ export class CarouselComponent implements OnInit {
   private today: string = '';
 
   // View model of the cards (computed in paginas(), not on every change detection).
-  cards: Array<CarouselCard> = [];
+  // Projects are rows that open in the page, the rest are cards (with their position in `lista`).
+  projectRows: Array<{ task: Task, card: CarouselCard }> = [];
+  gridCards: Array<{ index: number, card: CarouselCard }> = [];
   laneLabel?: string;
   laneColor?: string;
   laneTime?: string;
   addLabel: string = 'Nova tarefa';
   readonly trackByIndex = trackByIndex;
-  readonly trackByEntity = trackByEntity;
 
   // Projects open inside the occupation, one at a time. A board is created when first opened.
   openProject?: number;
   loadedProjects = new Set<number>();
+  // Project whose new name could not be saved.
+  renameError?: number;
   @ViewChildren(TaskProjectComponent) private boards?: QueryList<TaskProjectComponent>;
   private static readonly LANE_COLORS: { [key: string]: string } = {
-    easy: '#1D5FD6', medium: '#0F7B5F', hard: '#B4540E', extreme: '#7A3EB8'
+    easy: 'var(--mym-easy)', medium: 'var(--mym-medium)', hard: 'var(--mym-hard)', extreme: 'var(--mym-extreme)'
   };
   private static readonly STATUS: { [key: string]: { status: string, icon: string, statusLabel: string } } = {
     success: { status: 'done', icon: '✓', statusLabel: 'Feita' },
@@ -101,7 +105,7 @@ export class CarouselComponent implements OnInit {
     this.today = this.todayString();
     const isTaskLane = this.objeto?.objectType == 'Classe' && this.dificuldade && this.dificuldade != 'any';
     this.laneLabel = isTaskLane ? this.dificuldade : undefined;
-    this.laneColor = CarouselComponent.LANE_COLORS[this.dificuldade] ?? '#5B6472';
+    this.laneColor = CarouselComponent.LANE_COLORS[this.dificuldade] ?? 'var(--mym-subtle)';
     this.laneTime = TaskFactory.definirTempo(this.dificuldade).slice(0, 2).replace(/^0/, '') + 'h';
     this.addLabel = this.objeto?.objectType == 'Ocupacao' ? 'Nova classe' : this.inlineProjects ? 'Novo projeto' : 'Nova tarefa';
     // Keep the current page when the same entity is refreshed (it is re-fetched after every edit);
@@ -185,6 +189,17 @@ export class CarouselComponent implements OnInit {
     return this.subareaTipo == 'projeto' && this.objeto?.objectType == 'Classe' && !this.isListMode();
   }
 
+  /** Lists with both kinds of tasks show each one under its own title. */
+  get grouped(): boolean {
+    return this.isListMode() && this.gridCards.length > 0 && this.projectRows.length > 0;
+  }
+
+  private isProject(item: any): boolean {
+    return this.inlineProjects || (this.isListMode() && item?.dificuldade == 'extreme');
+  }
+
+  readonly trackByTask = (index: number, row: { task: Task }) => trackByEntity(index, row.task);
+
   toggleProject(task: Task): void {
     this.openProject = this.openProject == task.idtask ? undefined : task.idtask;
     this.loadedProjects.add(task.idtask);
@@ -194,8 +209,35 @@ export class CarouselComponent implements OnInit {
     return this.boards?.some(board => board.taskId == task.idtask && board.dirty) ?? false;
   }
 
+  /** Only the name is changed: the board stays as it is on the server, even if it has unsaved changes here. */
+  renameProject(task: Task, input: HTMLInputElement): void {
+    const nome = input.value.trim();
+    input.value = nome || task.nome;
+    if (nome == '' || nome == task.nome) {
+      return;
+    }
+    this.renameError = undefined;
+    forkJoin([this.projetoService.pesquisarPorId(task.idtask), this.projetoService.pesquisarClassePorIdTask(task.idtask)]).pipe(
+      switchMap(([projeto, classe]) => {
+        const { colunas, ...saved } = projeto;
+        const data: any = saved.data ? new Date(`${saved.data}T00:00:00`) : null;
+        return this.projetoService.atualizar({ ...saved, nome, data, classe } as any);
+      })
+    ).subscribe({
+      next: result => this.projectSaved(task.idtask, result),
+      error: _ => {
+        input.value = task.nome;
+        this.renameError = task.idtask;
+      }
+    });
+  }
+
   projectSaved(idtask: number, result: any): void {
     result.data = this.normalizeDate(result.data);
+    if (this.isListMode()) {
+      this.replaceInList(idtask, result);
+      return;
+    }
     this.syncProjeto(idtask, result);
     this.refreshProjects();
   }
@@ -210,10 +252,24 @@ export class CarouselComponent implements OnInit {
         // A collapsed board with unsaved changes would save the deleted project when destroyed.
         this.boards?.filter(board => board.taskId == task.idtask).forEach(board => board.removed = true);
         this.loadedProjects.delete(task.idtask);
+        if (this.isListMode()) {
+          this.replaceInList(task.idtask);
+          return;
+        }
         this.syncProjeto(task.idtask);
         this.refreshProjects();
       });
     });
+  }
+
+  /** List mode: shows the change at once; the parent then reloads, as the task may belong to another list. */
+  private replaceInList(idtask: number, replacement?: any): void {
+    const index = this.lista.findIndex(item => item.idtask == idtask);
+    if (index >= 0) {
+      this.lista.splice(index, 1, ...(replacement != undefined ? [replacement] : []));
+      this.paginas();
+    }
+    this.changed.emit();
   }
 
   private refreshProjects(): void {
@@ -345,51 +401,7 @@ export class CarouselComponent implements OnInit {
   }
 
   openTaskDialog(index: number, task: Task): void {
-    if (this.subareaTipo == 'projeto' || task.dificuldade == 'extreme'){
-      let dialogRef = this.dialog.open(TaskProjectComponent, {
-        data:{
-          datakey: (task.idtask),
-          key: this.objeto
-        },
-        panelClass: ['dialogPadding', 'full-screen-modal']
-      });
-
-      dialogRef.componentInstance.submitClicked.subscribe(
-        result => {
-          result.data = this.normalizeDate(result.data);
-          if (this.isListMode()) {
-            this.lista.splice(index, 1, result)
-            this.paginas()
-            this.changed.emit();
-          }
-          else if(result.etiqueta == 'success'){
-            this.lista.splice(index, 1)
-            this.paginas()
-            this.syncProjeto(task.idtask, result);
-          }
-          else{
-            this.lista.splice(index, 1, result)
-            this.paginas()
-            this.syncProjeto(task.idtask, result);
-          }
-        }
-      );
-
-      dialogRef.componentInstance.removedClicked.subscribe(
-        it => {
-          dialogRef.close()
-          this.lista.splice(index, 1)
-          this.paginas()
-          if (this.isListMode()) {
-            this.changed.emit();
-          }
-          else {
-            this.syncProjeto(task.idtask);
-          }
-        }
-      )
-    }
-    else if(this.subareaTipo == 'casual' ||
+    if(this.subareaTipo == 'casual' ||
       (task.dificuldade == 'easy' || task.dificuldade == 'medium' || task.dificuldade == 'hard')){
       let dialogRef = this.dialog.open(TaskDialogComponent, {
         data:{
@@ -546,7 +558,17 @@ export class CarouselComponent implements OnInit {
       this.itemsArr = this.counter(this.qntItens);
       this.restoArr = this.counter(this.resto);
       this.fillerArr = this.counter(Math.max(0, this.qntItens - this.resto - this.showAdd));
-      this.cards = this.lista.map(item => this.toCard(item));
+      this.projectRows = [];
+      this.gridCards = [];
+      this.lista.forEach((item, index) => {
+        const card = this.toCard(item);
+        if (this.isProject(item)) {
+          this.projectRows.push({ task: item, card });
+        }
+        else {
+          this.gridCards.push({ index, card });
+        }
+      });
       // After removals (or a refresh with fewer items) the current page may no longer exist.
       const maxPage = this.maxPage();
       if (this.escolhido > maxPage) {

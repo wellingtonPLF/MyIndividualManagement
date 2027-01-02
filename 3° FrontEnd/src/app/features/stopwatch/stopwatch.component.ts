@@ -16,6 +16,7 @@ export class StopwatchComponent implements OnInit, OnDestroy{
   status: string = 'stopped';
   audio!: HTMLAudioElement;
   private subscription!: Subscription;
+  private startedAt = 0;
 
   constructor() { }
 
@@ -31,7 +32,7 @@ export class StopwatchComponent implements OnInit, OnDestroy{
 
   playTime(): void {
     if(this.tempoTotal == 0){
-      this.tempoTotal = (parseInt(this.hours)* 60) * 60 + parseInt(this.minutes) * 60 + parseInt(this.seconds);
+      this.tempoTotal = this.toNumber(this.hours) * 3600 + this.toNumber(this.minutes) * 60 + this.toNumber(this.seconds);
       this.hours = '00';
       this.minutes = '00';
       this.seconds = '00';
@@ -40,16 +41,31 @@ export class StopwatchComponent implements OnInit, OnDestroy{
       this.status = 'running'
       // Never run two intervals at the same time.
       this.subscription?.unsubscribe();
-      this.subscription = interval(1000)
+      // By the clock: browsers slow down the timers of tabs in the background.
+      this.startedAt = Date.now() - this.tempo * 1000;
+      this.subscription = interval(500)
         .subscribe(x => { this.getTimeDifference(); });
     }
   }
 
+  /** An empty field is null. */
+  private toNumber(value: any): number {
+    return Math.max(0, Math.floor(Number(value)) || 0);
+  }
+
+  /** Changed while paused: starts again with what is on the screen. */
+  edited(): void {
+    this.tempo = 0;
+    this.tempoTotal = 0;
+  }
+
   twentyFiveMinutes(): void{
+    this.unsubscribeImplementation('reset');
     this.minutes = '25';
   }
 
   fiveMinutes(): void{
+    this.unsubscribeImplementation('reset');
     this.minutes = '05';
   }
 
@@ -61,7 +77,11 @@ export class StopwatchComponent implements OnInit, OnDestroy{
   }
   //---------------------------------//
   getTimeDifference(): void{
-    this.tempo += 1;
+    const tempo = Math.min(this.tempoTotal, Math.floor((Date.now() - this.startedAt) / 1000));
+    if (tempo == this.tempo) {
+      return;
+    }
+    this.tempo = tempo;
     this.allocateTimeUnits(this.tempo)
 
     if(this.tempoTotal <= this.tempo){

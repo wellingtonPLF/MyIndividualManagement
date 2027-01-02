@@ -172,8 +172,10 @@ export class WorkspaceComponent implements OnInit  {
             window.nome = '. . .';
             window.atividade = this.atividade;
             this.janelaService.inserir(window).subscribe(
-              it => {
+              async it => {
                 this.windows.push(it)
+                // Also in the store: edits inside of the new window are written there.
+                await this.registry.dispatcher('window', [...this.windows]);
               }
             )
           },
@@ -223,22 +225,21 @@ export class WorkspaceComponent implements OnInit  {
     });
       dialogRef.componentInstance.deleteClick.subscribe(
           _ =>{
-            if (this.index == index) {
-              this.window = this.windows[index - 1];
-              this.index = index - 1;
-            }
-            this.janelaService.remover(this.windows[index].idjanela).subscribe(
-              {
-                next: async _ => {
-                  this.windows.splice(index, 1),
-                  await this.registry.dispatcher('window', [...this.windows], this.index);
-                },
-                error: async _ => {
-                  this.windows.splice(index, 1)
-                  await this.registry.dispatcher('window', [...this.windows], this.index);
-                }
+            const id = this.windows[index].idjanela;
+            const remove = async () => {
+              if (index <= this.index) {
+                // The selected one was removed or moves one position to the left.
+                this.index -= 1;
               }
-            )  
+              this.windows.splice(index, 1);
+              this.window = this.windows[this.index];
+              await this.registry.dispatcher('window', [...this.windows], this.index);
+            };
+            this.janelaService.remover(id).subscribe({
+              next: remove,
+              // Without an account the window only exists here.
+              error: _ => id ? this.mensagem.error('Não foi possível excluir a janela.') : remove()
+            })
         }
       );
     }

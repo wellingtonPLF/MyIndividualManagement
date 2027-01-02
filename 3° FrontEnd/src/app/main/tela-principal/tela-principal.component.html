@@ -9,13 +9,8 @@
         <span class="brand__name">MyM</span>
       </a>
 
-      <nav class="topbar__nav" aria-label="Seções">
-        <button type="button" class="link-btn" (click)="scrollTo('como-funciona')">Como funciona</button>
-        <button type="button" class="link-btn" (click)="scrollTo('recursos')">Recursos</button>
-      </nav>
-
       <div class="topbar__actions">
-        <a class="mym-btn mym-btn--ghost" [routerLink]="['/experience']">Experimentar</a>
+        <a *ngIf="canTry" class="mym-btn mym-btn--ghost" [routerLink]="['/experience']">Experimentar</a>
         <ng-container *ngIf="conta">
           <a class="mym-btn mym-btn--primary" [routerLink]="['/management']">Abrir meu espaço</a>
         </ng-container>
@@ -35,9 +30,9 @@
       <div class="hero__ctas">
         <a *ngIf="conta" class="mym-btn mym-btn--primary mym-btn--lg" [routerLink]="['/management']">Abrir meu espaço</a>
         <a *ngIf="isOnline" class="mym-btn mym-btn--primary mym-btn--lg" [routerLink]="['/cadastro']">Criar conta grátis</a>
-        <a class="mym-btn mym-btn--outline mym-btn--lg" [routerLink]="['/experience']">Experimentar sem conta</a>
+        <a *ngIf="canTry" class="mym-btn mym-btn--outline mym-btn--lg" [routerLink]="['/experience']">Experimentar sem conta</a>
       </div>
-      <p class="hint" *ngIf="!isOffline">O modo Experience funciona direto no navegador, sem cadastro.</p>
+      <p class="hint" *ngIf="isOnline">O modo Experience funciona direto no navegador, sem cadastro.</p>
       <p class="hint hint--warn" *ngIf="isOffline">
         O servidor está offline. Você ainda pode usar o modo Experience ou
         <a [routerLink]="['/access_user']">configurar outro servidor</a>.
@@ -112,7 +107,7 @@
         <h3>Cronômetro de foco</h3>
         <p>Atalhos de 25 e 5 minutos e alarme no fim, sem sair da tela.</p>
         <div class="big-timer">25:00</div>
-        <div class="row">
+        <div class="inline">
           <span class="round round--light">25 min</span>
           <span class="round">5 min</span>
         </div>
@@ -121,7 +116,7 @@
       <article class="feature">
         <h3>Templates</h3>
         <p>Comece uma janela a partir de uma estrutura pronta e arraste para trocar.</p>
-        <div class="row row--wrap">
+        <div class="inline inline--wrap">
           <span class="box">Default</span>
           <span class="box">To Do List</span>
           <span class="box">Do List</span>
@@ -134,12 +129,12 @@
     <div class="cta">
       <div>
         <h2>Pronto para organizar seu dia?</h2>
-        <p>Crie uma conta ou teste agora no modo Experience.</p>
+        <p>{{conta ? 'Suas tarefas estão no seu espaço.' : isOffline ? 'Teste agora no modo Experience.' : 'Crie uma conta ou teste agora no modo Experience.'}}</p>
       </div>
-      <div class="row row--wrap">
+      <div class="inline inline--wrap">
         <a *ngIf="conta" class="mym-btn mym-btn--light mym-btn--lg" [routerLink]="['/management']">Abrir meu espaço</a>
-        <a *ngIf="!conta && !isOffline" class="mym-btn mym-btn--light mym-btn--lg" [routerLink]="['/cadastro']">Criar conta</a>
-        <a class="mym-btn mym-btn--on-accent mym-btn--lg" [routerLink]="['/experience']">Experimentar</a>
+        <a *ngIf="isOnline" class="mym-btn mym-btn--light mym-btn--lg" [routerLink]="['/cadastro']">Criar conta</a>
+        <a *ngIf="canTry" class="mym-btn mym-btn--on-accent mym-btn--lg" [routerLink]="['/experience']">Experimentar</a>
       </div>
     </div>
   </section>

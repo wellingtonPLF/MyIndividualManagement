@@ -32,6 +32,7 @@ describe('WorkspaceComponent tabs', () => {
   let reordenar: jasmine.Spy;
   let dispatcher: jasmine.Spy;
   let error: jasmine.Spy;
+  let remover: jasmine.Spy;
   const janelas = Array.from({ length: 8 }, (_, i) => ({ idjanela: i + 1, objectType: 'Janela', nome: `Janela ${i + 1}`, ordem: i, subareas: [] }));
 
   const resize = async (width: number) => {
@@ -46,6 +47,7 @@ describe('WorkspaceComponent tabs', () => {
   beforeEach(async () => {
     reordenar = jasmine.createSpy().and.returnValue(of(null));
     dispatcher = jasmine.createSpy();
+    remover = jasmine.createSpy().and.returnValue(of(null));
     error = jasmine.createSpy();
     await TestBed.configureTestingModule({
       imports: [NgbDropdownModule, DragDropModule],
@@ -54,15 +56,30 @@ describe('WorkspaceComponent tabs', () => {
       providers: [
         { provide: Store, useValue: { select: () => of({ list: janelas, position: 0, parent: { idatividade: 1 } }), dispatch: () => {} } },
         { provide: AtividadeService, useValue: { pesquisarPorId: () => of({ janelas }) } },
-        { provide: JanelaService, useValue: { reordenar } },
+        { provide: JanelaService, useValue: { reordenar, remover } },
         { provide: RegistryStore, useValue: { dispatcher } },
         { provide: MensagemService, useValue: { error } },
-        ...[MatDialog, DataService, TemplateService].map(provide => ({ provide, useValue: {} }))
+        { provide: MatDialog, useValue: { open: () => ({ componentInstance: { deleteClick: of(undefined) } }) } },
+        ...[DataService, TemplateService].map(provide => ({ provide, useValue: {} }))
       ]
     }).compileComponents();
     fixture = TestBed.createComponent(WorkspaceComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+  });
+
+  it('keeps the same window open when one before it is removed', () => {
+    component.index = 3;
+    component.removerJanela(1);
+    expect(component.windows[component.index].nome).toBe('Janela 4');
+    expect(dispatcher.calls.mostRecent().args[2]).toBe(2);
+  });
+
+  it('keeps the window when the server does not remove it', () => {
+    remover.and.returnValue(throwError(() => new Error('offline')));
+    component.removerJanela(1);
+    expect(component.windows.length).toBe(8);
+    expect(error).toHaveBeenCalled();
   });
 
   it('shows every window when there is room', async () => {

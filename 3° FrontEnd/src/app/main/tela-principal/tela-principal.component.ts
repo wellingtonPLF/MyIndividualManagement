@@ -26,6 +26,11 @@ export class TelaPrincipalComponent implements OnInit, OnDestroy {
   isOnline: boolean = false;
   isOffline: boolean = false;
   conta: boolean = false;
+
+  /** Only who is not logged in: also false until the server answers, so the buttons do not appear and vanish. */
+  get canTry(): boolean {
+    return this.isOnline || this.isOffline;
+  }
   
 
   constructor(private serverService: ServerService, private store: Store<any>, private userService: UsuarioService) {
@@ -40,13 +45,17 @@ export class TelaPrincipalComponent implements OnInit, OnDestroy {
             {
               next: it => {
                 if (parseInt(it.status) != HttpStatusCode.Unauthorized) {
-                  this.conta = true; 
+                  this.conta = true;
+                  // What was changed since the login: the store only has the activities of that moment.
+                  this.store.dispatch({type: 'user', payload: it.data});
                 }
                 else {
                   this.isOnline = true;
                 }
               },
-              error: _ => {}
+              error: _ => {
+                this.isOnline = true;
+              }
             }
           )
         },
@@ -69,9 +78,9 @@ export class TelaPrincipalComponent implements OnInit, OnDestroy {
   }
 
   readonly previewLanes = [
-    { label: 'Easy', time: '1h', color: '#1D5FD6', tasks: ['Responder e-mails', 'Lavar a louça'] },
-    { label: 'Medium', time: '3h', color: '#0F7B5F', tasks: ['Estudar Angular', 'Mercado'] },
-    { label: 'Hard', time: '6h', color: '#B4540E', tasks: ['Relatório mensal'] }
+    { label: 'Easy', time: '1h', color: 'var(--mym-easy)', tasks: ['Responder e-mails', 'Lavar a louça'] },
+    { label: 'Medium', time: '3h', color: 'var(--mym-medium)', tasks: ['Estudar Angular', 'Mercado'] },
+    { label: 'Hard', time: '6h', color: 'var(--mym-hard)', tasks: ['Relatório mensal'] }
   ];
 
   readonly levels = [
@@ -84,10 +93,10 @@ export class TelaPrincipalComponent implements OnInit, OnDestroy {
   ];
 
   readonly difficulties = [
-    { label: 'Easy', time: '1h', pct: '8%', color: '#1D5FD6' },
-    { label: 'Medium', time: '3h', pct: '25%', color: '#0F7B5F' },
-    { label: 'Hard', time: '6h', pct: '50%', color: '#B4540E' },
-    { label: 'Extreme', time: '12h', pct: '100%', color: '#7A3EB8' }
+    { label: 'Easy', time: '1h', pct: '8%', color: 'var(--mym-easy)' },
+    { label: 'Medium', time: '3h', pct: '25%', color: 'var(--mym-medium)' },
+    { label: 'Hard', time: '6h', pct: '50%', color: 'var(--mym-hard)' },
+    { label: 'Extreme', time: '12h', pct: '100%', color: 'var(--mym-extreme)' }
   ];
 
   scrollTo(id: string): void {

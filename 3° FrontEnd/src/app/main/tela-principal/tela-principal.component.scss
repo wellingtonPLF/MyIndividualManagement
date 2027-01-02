@@ -5,13 +5,16 @@
 h1, h2, h3 { font-family: var(--mym-font-display); margin: 0; }
 p { margin: 0; }
 a { color: var(--mym-accent); text-decoration: none; &:hover { color: var(--mym-accent-strong); } }
+// The rule above wins over the global button color: without this the text is blue on blue.
+a.mym-btn--primary, a.mym-btn--primary:hover { color: #FFFFFF; }
 .muted { color: var(--mym-subtle); font-weight: 500; }
-.row { display: flex; gap: 8px; align-items: center; }
-.row--wrap { flex-wrap: wrap; }
+// Not `.row`: it is the grid of Bootstrap, which stretches the children.
+.inline { display: flex; gap: 8px; align-items: center; }
+.inline--wrap { flex-wrap: wrap; }
 .lead { font-size: 17px; line-height: 1.6; color: var(--mym-muted); }
 
 .mym-btn--lg { min-height: 50px; padding: 0 22px; border-radius: 12px; font-size: 16px; }
-.mym-btn--light { background: #FFFFFF; color: var(--mym-ink); &:hover { background: var(--mym-accent-soft); color: var(--mym-ink); } }
+.mym-btn--light { background: #FFFFFF; color: var(--mym-accent-strong); &:hover { background: var(--mym-accent-soft); color: var(--mym-accent-strong); } }
 .mym-btn--on-accent { border-color: #FFFFFF; color: #FFFFFF; &:hover { background: rgba(255,255,255,0.12); color: #FFFFFF; } }
 
 // ---- Top bar
@@ -35,21 +38,21 @@ a { color: var(--mym-accent); text-decoration: none; &:hover { color: var(--mym-
 .hint { font-size: 14px; color: var(--mym-subtle); }
 .hint--warn { color: var(--mym-warn); background: var(--mym-warn-soft); padding: 12px 14px; border-radius: 12px; line-height: 1.5; }
 
-.preview { flex: 1 1 480px; min-width: 0; background: var(--mym-surface); border: 1px solid var(--mym-border); border-radius: 20px; box-shadow: 0 24px 48px -24px rgba(17,24,39,0.25); overflow: hidden; }
-.preview__bar { display: flex; gap: 6px; padding: 14px 18px; border-bottom: 1px solid var(--mym-border-soft); font-size: 13px; font-weight: 600; }
-.chip { padding: 7px 12px; border-radius: 8px; color: var(--mym-subtle); }
-.chip--active { background: var(--mym-accent-soft); color: var(--mym-accent-strong); }
-.preview__timer { margin-left: auto; padding: 7px 12px; border-radius: 8px; background: var(--mym-ink); color: #FFFFFF; font-variant-numeric: tabular-nums; }
+.preview { flex: 1 1 480px; min-width: 0; background: var(--mym-surface); border: 1px solid var(--mym-border); border-radius: 20px; box-shadow: 0 24px 48px -24px rgba(11,37,69,0.25); overflow: hidden; }
+.preview__bar { background: var(--mym-accent); display: flex; gap: 6px; padding: 14px 18px; border-bottom: 1px solid var(--mym-border-soft); font-size: 13px; font-weight: 600; }
+.chip { padding: 7px 12px; border-radius: 8px; color: var(--mym-accent-soft); }
+.chip--active { background: var(--mym-surface); color: var(--mym-accent-strong); }
+.preview__timer { margin-left: auto; padding: 7px 12px; border-radius: 8px; background: var(--mym-surface); color: var(--mym-accent); font-variant-numeric: tabular-nums; }
 .preview__body { padding: 20px 18px; display: flex; flex-direction: column; gap: 18px; }
 .pills { display: flex; gap: 8px; font-size: 13px; }
 .pill { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--mym-border); color: var(--mym-muted); }
-.pill--active { background: var(--mym-ink); border-color: var(--mym-ink); color: #FFFFFF; }
+.pill--active { background: var(--mym-accent-soft); border-color: var(--mym-accent-soft); color: var(--mym-accent-strong); font-weight: 600; }
 .lane { display: flex; flex-direction: column; gap: 8px; }
 .lane__label { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--mym-muted); }
 .dot { width: 8px; height: 8px; border-radius: 999px; }
 .lane__row { display: flex; gap: 8px; }
 .mini-card { flex: 1 1 0; min-width: 0; padding: 12px; border-radius: 12px; border: 1px solid var(--mym-border); font-size: 13px; font-weight: 500; background: var(--mym-surface-2); }
-.mini-card--add { flex: 0 0 44px; padding: 0; border-style: dashed; border-color: var(--mym-border-dashed); display: flex; align-items: center; justify-content: center; color: var(--mym-subtle); font-size: 18px; }
+.mini-card--add { flex: 0 0 44px; padding: 0; border-style: dashed; border-color: var(--mym-border-dashed); display: flex; align-items: center; justify-content: center; color: var(--mym-accent); font-size: 18px; }
 
 // ---- Sections
 .band { background: var(--mym-surface); border-top: 1px solid var(--mym-border); border-bottom: 1px solid var(--mym-border); }
@@ -66,7 +69,7 @@ a { color: var(--mym-accent); text-decoration: none; &:hover { color: var(--mym-
 .feature { padding: 28px; border-radius: 18px; background: var(--mym-surface); border: 1px solid var(--mym-border); display: flex; flex-direction: column; gap: 16px;
   h3 { font-size: 20px; }
   p { font-size: 15px; line-height: 1.55; color: var(--mym-muted); } }
-.feature--dark { background: var(--mym-ink); border-color: var(--mym-ink); color: #FFFFFF; p { color: #C7CDD6; } }
+.feature--dark { background: #2B4D69; border-color: #2B4D69; color: #FFFFFF; p { color: var(--mym-accent-soft); } }
 .bars { display: flex; flex-direction: column; gap: 10px; }
 .bar { display: flex; align-items: center; gap: 10px; font-size: 14px; }
 .bar__label { width: 64px; font-weight: 600; }
@@ -78,8 +81,8 @@ a { color: var(--mym-accent); text-decoration: none; &:hover { color: var(--mym-
 .tag--accent { background: var(--mym-accent-soft); color: var(--mym-accent-strong); }
 .tag--warn { background: var(--mym-warn-soft); color: var(--mym-warn); }
 .big-timer { font-family: var(--mym-font-display); font-size: 56px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -1px; }
-.round { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--mym-muted); font-size: 14px; font-weight: 600; }
-.round--light { background: #FFFFFF; border-color: #FFFFFF; color: var(--mym-ink); }
+.round { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--mym-accent-soft); font-size: 14px; font-weight: 600; }
+.round--light { background: #FFFFFF; border-color: #FFFFFF; color: var(--mym-accent-strong); }
 .box { padding: 10px 14px; border-radius: 10px; border: 1px solid var(--mym-border); font-size: 14px; font-weight: 500; }
 
 .cta-wrap { padding-bottom: 80px; }

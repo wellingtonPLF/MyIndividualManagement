@@ -6,14 +6,14 @@
 
 .pills { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .pill { position: relative; display: flex; align-items: center; border-radius: 999px; border: 1px solid var(--mym-border); background: var(--mym-surface);
-  &.is-active { background: var(--mym-ink); border-color: var(--mym-ink);
-    .pill__btn { color: #FFFFFF; padding-right: 6px; }
-    .pill__icon { color: #C7CDD6; &:hover { color: #FFFFFF; background: rgba(255,255,255,0.12); } } } }
+  &.is-active { background: var(--mym-accent-soft); border-color: var(--mym-accent-soft);
+    .pill__btn { color: var(--mym-accent-strong); font-weight: 600; padding-right: 6px; }
+    .pill__icon { color: var(--mym-accent-strong); &:hover { background: var(--mym-surface); } } } }
 // Where the dragged subarea will be dropped.
 .pill.drop-before::before, .pill.drop-after::after { content: ''; position: absolute; top: 2px; bottom: 2px; width: 3px; border-radius: 2px; background: var(--mym-accent); }
 .pill.drop-before::before { left: -7px; }
 .pill.drop-after::after { right: -7px; }
-.cdk-drag-preview { box-shadow: 0 8px 20px -6px rgba(17,24,39,0.35);
+.cdk-drag-preview { box-shadow: 0 8px 20px -6px rgba(11,37,69,0.35);
   &::before, &::after { display: none; } }
 .cdk-drag-placeholder { opacity: 0.35; }
 .pill__btn { min-height: 38px; padding: 0 14px; border: none; background: transparent; cursor: pointer; border-radius: 999px;
@@ -24,10 +24,10 @@
   &:hover { background: var(--mym-border-soft); color: var(--mym-ink); }
   &:disabled { opacity: 0.35; background: transparent; cursor: default; } }
 .pill-add { width: 38px; height: 38px; border-radius: 999px; border: 1px dashed var(--mym-border-dashed); background: var(--mym-surface);
-  color: var(--mym-muted); font-size: 16px; cursor: pointer; &:hover { color: var(--mym-ink); border-color: var(--mym-muted); } }
+  color: var(--mym-accent); font-size: 16px; cursor: pointer; &:hover { color: var(--mym-accent-strong); border-color: var(--mym-accent); } }
 
 .mobile { display: none; align-items: center; gap: 6px;
-  select { min-height: 38px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--mym-ink); background: var(--mym-ink); color: #FFFFFF; font: 500 14px var(--mym-font); } }
+  select { min-height: 38px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--mym-accent); background: var(--mym-accent-soft); color: var(--mym-accent-strong); font: 500 14px var(--mym-font); } }
 
 @media (max-width: 645px) {
   .pills { display: none; }

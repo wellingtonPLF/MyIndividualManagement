@@ -68,6 +68,11 @@ const routes: Routes = [
           ]
       },
     ]
+  },
+  {
+    // Unknown address: the first page instead of a blank one.
+    path: '**',
+    redirectTo: ''
   }
 ];
 

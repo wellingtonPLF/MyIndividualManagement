@@ -1,12 +1,15 @@
 .activities { display: flex; flex-direction: column; gap: 6px; }
 .activities__head { display: flex; align-items: center; justify-content: space-between; padding: 0 8px 6px;
   h2 { margin: 0; font: 600 13px var(--mym-font); letter-spacing: 0.4px; text-transform: uppercase; color: var(--mym-subtle); } }
-.add-btn { width: 32px; height: 32px; border: 1px solid var(--mym-border); font-size: 18px; color: var(--mym-ink);
+.add-btn { width: 32px; height: 32px; border: 1px solid var(--mym-border); font-size: 18px; color: var(--mym-accent);
   &:disabled { opacity: 0.4; cursor: default; } }
 .activities__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .activity { display: flex; align-items: center; border-radius: 10px;
   &:hover { background: var(--mym-border-soft); }
-  &.is-active { background: var(--mym-accent-soft); .activity__name { color: var(--mym-accent-strong); font-weight: 600; } } }
+  &.is-active { background: var(--mym-accent);
+    .activity__name { color: #FFFFFF; font-weight: 600; }
+    .activity__count { color: var(--mym-accent-soft); }
+    .activity__menu .mym-icon-btn { color: #FFFFFF; &:hover { background: var(--mym-accent-strong); } } } }
 .activity__name { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px;
   min-height: 44px; padding: 0 4px 0 12px; border: none; background: transparent; text-align: left; cursor: pointer;
   font: 500 15px var(--mym-font); color: var(--mym-ink-2); border-radius: 10px;

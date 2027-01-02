@@ -1,18 +1,10 @@
 <div class="project" *ngIf="task != undefined">
   <header class="bar">
     <div class="bar__title">
-      <input class="name" [(ngModel)]="task.nome" maxlength="12" spellcheck="false" aria-label="Nome do projeto">
+      <h2 class="name name--fixed" *ngIf="embedded; else editableName">{{title}}</h2>
+      <ng-template #editableName><input class="name" [(ngModel)]="task.nome" maxlength="12" spellcheck="false" aria-label="Nome do projeto"></ng-template>
       <button type="button" class="mym-icon-btn" *ngIf="!embedded" (click)="removerTask()" aria-label="Remover projeto">
         <i aria-hidden="true" class="fas fa-trash"></i>
-      </button>
-    </div>
-    <div class="filters" role="group" aria-label="Filtrar colunas">
-      <button type="button" class="filter" [class.is-active]="filter == undefined" [attr.aria-pressed]="filter == undefined" (click)="filter = undefined">
-        Todos {{totalItems}}
-      </button>
-      <button type="button" class="filter" *ngFor="let option of filters" [class.is-active]="filter == option.key"
-              [attr.aria-pressed]="filter == option.key" (click)="toggleFilter(option.key)">
-        {{option.label}} {{countItems(option.key)}}
       </button>
     </div>
     <div class="bar__tools">
@@ -23,10 +15,21 @@
         <option value="success">✓ Feita</option>
         <option value="problem">✕ Problema</option>
       </select>
-      <span class="unsaved" *ngIf="embedded && dirty">Não salvo</span>
-      <button type="button" class="mym-btn mym-btn--ghost" (click)="cancel()">Cancelar</button>
-      <button type="button" class="mym-btn mym-btn--primary" [disabled]="saving || !task.nome.trim() || (embedded && !dirty)" (click)="updateTask()">
-        {{saving ? 'Salvando…' : 'Salvar'}}
+      <div class="bar__actions">
+        <span class="unsaved" *ngIf="embedded && dirty">Não salvo</span>
+        <button type="button" class="mym-btn mym-btn--ghost" (click)="cancel()">Cancelar</button>
+        <button type="button" class="mym-btn mym-btn--primary" [disabled]="saving || !title.trim() || (embedded && !dirty)" (click)="updateTask()">
+          {{saving ? 'Salvando…' : 'Salvar'}}
+        </button>
+      </div>
+    </div>
+    <div class="filters" role="group" aria-label="Filtrar colunas">
+      <button type="button" class="filter" [class.is-active]="filter == undefined" [attr.aria-pressed]="filter == undefined" (click)="filter = undefined">
+        Todos {{totalItems}}
+      </button>
+      <button type="button" class="filter" *ngFor="let column of columns" [class.is-active]="filter === column"
+              [attr.aria-pressed]="filter === column" (click)="toggleFilter(column)">
+        {{column.nome || 'Nova coluna'}} {{column.items.length}}
       </button>
     </div>
   </header>
@@ -35,32 +38,51 @@
   <div class="board" [class.is-filtered]="filter != undefined" cdkDropListGroup>
     <section class="column" *ngIf="filter == undefined">
       <header class="column__head">
-        <span class="dot" style="background: #5B6472" aria-hidden="true"></span>
+        <span class="dot" style="background: var(--mym-subtle)" aria-hidden="true"></span>
         <h2>Informações</h2>
       </header>
       <textarea class="notes" [(ngModel)]="information" spellcheck="false" aria-label="Informações"
                 placeholder="Objetivo, tecnologias, links…"></textarea>
     </section>
 
-    <ng-container *ngFor="let column of columns">
-    <section class="column" *ngIf="filter == undefined || filter == column.key">
+    <ng-container *ngFor="let column of columns; let first = first; let last = last">
+    <section class="column" *ngIf="filter == undefined || filter === column">
       <header class="column__head">
-        <span class="dot" [style.background]="column.color" aria-hidden="true"></span>
-        <h2>{{column.title}}</h2>
+        <span class="dot" [style.background]="column.cor" aria-hidden="true"></span>
+        <h2 [title]="column.nome">{{column.nome || 'Nova coluna'}}</h2>
         <span class="count">{{column.items.length}}</span>
-        <button type="button" class="plus" (click)="draft.focus()" [attr.aria-label]="'Adicionar em ' + column.title">+</button>
+        <button type="button" class="plus" (click)="draft.focus()" [attr.aria-label]="'Adicionar em ' + column.nome">+</button>
+        <button type="button" class="plus options" (click)="editingColumn === column ? closeColumn() : editColumn(column)"
+                [attr.aria-expanded]="editingColumn === column" [attr.aria-label]="'Editar coluna ' + column.nome">
+          <i aria-hidden="true" class="fas fa-ellipsis-v"></i>
+        </button>
       </header>
+
+      <div class="column__edit" *ngIf="editingColumn === column" (keydown.escape)="cancelColumn($event)">
+        <input #columnInput class="column__name" [(ngModel)]="column.nome" maxlength="30" (keydown.enter)="closeColumn()"
+               placeholder="Nome da coluna" aria-label="Nome da coluna">
+        <div class="colors" role="group" aria-label="Cor da coluna">
+          <button type="button" class="color" *ngFor="let color of colors" [style.background]="color.value" [title]="color.label"
+                  [attr.aria-label]="color.label" [attr.aria-pressed]="column.cor == color.value" (click)="column.cor = color.value"></button>
+        </div>
+        <div class="column__actions">
+          <button type="button" class="plus" [disabled]="first" (click)="shiftColumn(column, -1)" aria-label="Mover coluna para a esquerda">←</button>
+          <button type="button" class="plus" [disabled]="last" (click)="shiftColumn(column, 1)" aria-label="Mover coluna para a direita">→</button>
+          <button type="button" class="item__remove" [disabled]="columns.length == 1" (click)="removeColumn(column)">Excluir</button>
+          <button type="button" class="done" (click)="closeColumn()">Pronto</button>
+        </div>
+      </div>
 
       <ul class="items" cdkDropList [cdkDropListData]="column" (cdkDropListDropped)="drop($event)">
         <li *ngFor="let item of column.items" class="item" cdkDrag [cdkDragDisabled]="editing === item"
-            [cdkDragStartDelay]="dragDelay" [style.border-left-color]="column.color">
+            [cdkDragStartDelay]="dragDelay" [style.border-top-color]="column.cor">
           <button type="button" class="item__text" *ngIf="editing !== item; else edit" (click)="startEdit(item)">{{item.text}}</button>
           <ng-template #edit><div (focusout)="leaveEdit($event)">
             <input class="item__input" [(ngModel)]="editText" #editInput
                    (keydown.enter)="finishEdit()" (keydown.escape)="cancelEdit($event)" aria-label="Editar item">
             <div class="item__tools">
-              <select class="move" [ngModel]="column.key" (ngModelChange)="moveItem(column, item, $event)" aria-label="Mover para">
-                <option *ngFor="let target of columns" [value]="target.key">{{target.title}}</option>
+              <select class="move" [ngModel]="column" (ngModelChange)="moveItem(column, item, $event)" aria-label="Mover para">
+                <option *ngFor="let target of columns" [ngValue]="target">{{target.nome}}</option>
               </select>
               <button type="button" class="item__remove" (click)="removeItem(column, item)">Remover</button>
             </div>
@@ -70,9 +92,11 @@
       </ul>
 
       <input #draft class="draft" [(ngModel)]="column.draft" (keydown.enter)="addItem(column)" (paste)="pasteItems(column, $event)"
-             placeholder="+ Novo item" [attr.aria-label]="'Novo item em ' + column.title">
+             placeholder="+ Novo item" [attr.aria-label]="'Novo item em ' + column.nome">
     </section>
     </ng-container>
+
+    <button type="button" class="new-column" *ngIf="filter == undefined" (click)="addColumn()">+ Nova coluna</button>
   </div>
 </div>
 

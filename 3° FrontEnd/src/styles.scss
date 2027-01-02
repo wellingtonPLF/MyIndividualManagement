@@ -2,25 +2,37 @@
 
 // ---- Design tokens (redesign) ----------------------------------------------------
 :root {
-  --mym-ground: #F5F6F8;
+  --mym-ground: #F1F6FC;
   --mym-surface: #FFFFFF;
-  --mym-surface-2: #FAFBFC;
-  --mym-ink: #111827;
-  --mym-ink-2: #374151;
-  --mym-muted: #4B5563;
-  --mym-subtle: #5B6472;
-  --mym-border: #E3E6EB;
-  --mym-border-soft: #EEF0F3;
-  --mym-border-dashed: #C9CED6;
-  --mym-accent: #1D5FD6;
-  --mym-accent-strong: #164BAA;
-  --mym-accent-soft: #E8F0FD;
-  --mym-warn: #8A3F08;
-  --mym-warn-soft: #FDF0E6;
-  --mym-easy: #1D5FD6;
-  --mym-medium: #0F7B5F;
-  --mym-hard: #B4540E;
+  --mym-surface-2: #F7FAFE;
+  --mym-ink: #0B2545;
+  --mym-ink-2: #25405F;
+  --mym-muted: #46607C;
+  --mym-subtle: #557089;
+  --mym-border: #D5E3F0;
+  --mym-border-soft: #E6EFF8;
+  --mym-border-dashed: #9DBCD9;
+  --mym-accent: #0067B8;
+  --mym-accent-strong: #004E8C;
+  --mym-accent-soft: #D6E9F9;
+  --mym-warn: #8A4B00;
+  --mym-warn-soft: #FFEFCF;
+  --mym-outline: #BDD2E6;
+  --mym-danger: #B5123E;
+  --mym-danger-soft: #FDE7EC;
+  // Difficulties: the color of the marks, then the background and the text of the labels.
+  --mym-easy: #1B8A4B;
+  --mym-easy-soft: #D9F2E0;
+  --mym-easy-ink: #14653A;
+  --mym-medium: #D08A00;
+  --mym-medium-soft: #FFEBC2;
+  --mym-medium-ink: #6B4A00;
+  --mym-hard: #D0382B;
+  --mym-hard-soft: #FCDDD8;
+  --mym-hard-ink: #9B1C10;
   --mym-extreme: #7A3EB8;
+  --mym-extreme-soft: #F0E6FA;
+  --mym-extreme-ink: #6A2FA8;
   --mym-font: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mym-font-display: "Space Grotesk", Inter, sans-serif;
 }
@@ -38,7 +50,7 @@ html body { margin: 0; font-family: var(--mym-font); color: var(--mym-ink); back
   &:focus-visible { outline: 2px solid var(--mym-accent); outline-offset: 2px; }
 }
 .mym-btn--primary { background: var(--mym-accent); color: #FFFFFF; &:hover { background: var(--mym-accent-strong); } }
-.mym-btn--outline { background: var(--mym-surface); border-color: #D5D9E0; &:hover { border-color: var(--mym-muted); } }
+.mym-btn--outline { background: var(--mym-surface); border-color: var(--mym-outline); &:hover { border-color: var(--mym-muted); } }
 .mym-btn--ghost:hover { background: var(--mym-border-soft); }
 .mym-icon-btn {
   display: inline-flex; align-items: center; justify-content: center;
@@ -47,7 +59,7 @@ html body { margin: 0; font-family: var(--mym-font); color: var(--mym-ink); back
   &:hover { background: var(--mym-border-soft); color: var(--mym-ink); }
   &:focus-visible { outline: 2px solid var(--mym-accent); outline-offset: 2px; }
 }
-.mym-btn--danger { background: #B42318; color: #FFFFFF; &:hover { background: #8F1C13; } }
+.mym-btn--danger { background: var(--mym-danger); color: #FFFFFF; &:hover { background: #8E0D30; } }
 .mym-btn:disabled { opacity: 0.55; cursor: default; }
 
 // Common look of the dialogs
@@ -60,12 +72,12 @@ html body { margin: 0; font-family: var(--mym-font); color: var(--mym-ink); back
 .mym-dialog__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }
 .mym-field { display: flex; flex-direction: column; gap: 6px;
   label { font: 600 13px var(--mym-font); color: var(--mym-ink-2); }
-  input, textarea { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid #CBD2DC; border-radius: 10px; background: var(--mym-surface); color: var(--mym-ink); font: 400 15px/1.5 var(--mym-font);
+  input, textarea { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid var(--mym-outline); border-radius: 10px; background: var(--mym-surface); color: var(--mym-ink); font: 400 15px/1.5 var(--mym-font);
     &::placeholder { color: var(--mym-subtle); }
     &:focus { outline: 2px solid var(--mym-accent); outline-offset: -1px; border-color: transparent; } }
   textarea { resize: vertical; min-height: 96px; } }
 .mym-save-state { margin: 12px 0 0; min-height: 18px; font-size: 13px; color: var(--mym-subtle);
-  &.is-error { color: #B42318; } }
+  &.is-error { color: var(--mym-danger); } }
 
 .mym-card { background: var(--mym-surface); border: 1px solid var(--mym-border); border-radius: 16px; }
 button:focus {
@@ -147,11 +159,11 @@ html .mat-mdc-dialog-container .mdc-dialog__surface{
 }
 
 *::-webkit-scrollbar-thumb, .about::-webkit-scrollbar-thumb {
-  background-color: #b8b8b8;
+  background-color: var(--mym-border-dashed);
 }
 
 *::-webkit-scrollbar-track, .about::-webkit-scrollbar-track {
-  background-color: #f9f9f9;
+  background-color: var(--mym-ground);
 }
 
 

@@ -142,8 +142,10 @@ export class ThoseSubareasComponent implements OnInit {
           subarea.nome = '. . .';
           subarea.janela = this.janela;
           this.subareaService.inserir(subarea).subscribe(
-            it => {
+            async it => {
               this.subareas.push(it)
+              // Also in the store: edits inside of the new subarea are written there.
+              await this.registry.dispatcher('subarea', [...this.subareas]);
             }
           )
         },
@@ -194,26 +196,22 @@ export class ThoseSubareasComponent implements OnInit {
     });
       dialogRef.componentInstance.deleteClick.subscribe(
         _ => {
-          if (this.index == value){
-            this.subarea = this.subareas[value - 1];
-            this.subareaEmitter.emit(this.subareas[value - 1]);
-            this.index = value - 1;
-          }
-          else if (value < this.index) {
-            // The selected subarea moves one position up after the removal.
-            this.index -= 1;
-          }
-
-          this.subareaService.remover(this.subareas[value].idsubarea).subscribe(
-            {
-              next: async _ => {
-              this.subareas.splice(value, 1)
-              await this.registry.dispatcher('subarea', [...this.subareas], this.index);
-            },
-            error: async _ => {
-              this.subareas.splice(value, 1)
-              await this.registry.dispatcher('subarea', [...this.subareas], this.index);
+          const id = this.subareas[value].idsubarea;
+          const remove = async () => {
+            if (value <= this.index) {
+              // The selected one was removed or moves one position up.
+              this.index -= 1;
             }
+            this.subareas.splice(value, 1);
+            this.subarea = this.subareas[this.index];
+            this.selectedSubarea = this.subarea;
+            this.subareaEmitter.emit(this.subarea);
+            await this.registry.dispatcher('subarea', [...this.subareas], this.index);
+          };
+          this.subareaService.remover(id).subscribe({
+            next: remove,
+            // Without an account the subarea only exists here.
+            error: _ => id ? this.mensagem.error('Não foi possível excluir a subárea.') : remove()
           })
         }
       )

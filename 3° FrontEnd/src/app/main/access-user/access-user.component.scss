@@ -2,7 +2,7 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    background-color: #1976d2;
+    background-color: var(--mym-accent);
     height: 100%;
     position: relative;
 }
@@ -40,7 +40,7 @@ h2 {
 
 #access:focus {
     outline: unset;
-    border-color:  rgb(11, 220, 235);;
+    border-color:  var(--mym-accent-soft);;
 }
 
 .config:focus {
@@ -48,7 +48,7 @@ h2 {
 }
 
 .config:hover {
-    border-color:  rgb(11, 220, 235);
+    border-color:  var(--mym-accent-soft);
 }
 
 #access_user a {

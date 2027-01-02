@@ -5,38 +5,57 @@
     <span class="muted">· {{laneTime}} por tarefa</span>
   </div>
 
-  <div class="projects" *ngIf="lista != undefined && inlineProjects">
-    <article *ngFor="let task of lista; let i = index; trackBy: trackByEntity" class="project-row">
-      <button type="button" class="project-row__toggle" (click)="toggleProject(task)" [attr.aria-expanded]="openProject == task.idtask"
-              [attr.aria-label]="(openProject == task.idtask ? 'Recolher ' : 'Abrir ') + task.nome">
-        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" [class.is-open]="openProject == task.idtask"><path d="M9 6l6 6-6 6"></path></svg>
-      </button>
-      <button type="button" class="project-row__summary" *ngIf="openProject != task.idtask" (click)="toggleProject(task)" tabindex="-1">
-        <span class="card__name">{{task.nome}}</span>
-        <span class="card__meta">{{cards[i].meta}}</span>
-        <span class="unsaved" *ngIf="hasUnsaved(task)">Não salvo</span>
-        <span class="status status--{{cards[i].status}}"><span aria-hidden="true">{{cards[i].icon}}</span> {{cards[i].statusLabel}}</span>
-      </button>
-      <button type="button" class="project-row__remove" *ngIf="openProject != task.idtask" (click)="removeProject(task)" [attr.aria-label]="'Excluir ' + task.nome">
-        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 11v6M14 11v6"></path></svg>
-      </button>
-      <!-- Collapsing only hides the board, so what was typed is still there when it is opened again. -->
-      <app-task-project *ngIf="loadedProjects.has(task.idtask)" [hidden]="openProject != task.idtask" [taskId]="task.idtask"
-                        (submitClicked)="projectSaved(task.idtask, $event)"
-                        (cancelled)="openProject = undefined"></app-task-project>
-    </article>
-    <button type="button" class="project-add" (click)="add()">+ {{addLabel}}</button>
+  <div class="lane__label" *ngIf="grouped">
+    <span class="dot" style="background: var(--mym-accent)" aria-hidden="true"></span>
+    <h3>Tarefas</h3>
+    <span class="muted">· {{gridCards.length}}</span>
   </div>
-
-  <div class="grid" *ngIf="lista != undefined && !inlineProjects">
-    <button type="button" *ngFor="let card of cards; let i = index; trackBy: trackByIndex"
-            class="card" [class.is-today]="card.today" (click)="show(i)">
-      <span class="card__name">{{card.nome}}</span>
-      <span class="card__meta" *ngIf="card.meta">{{card.meta}}</span>
-      <span class="status status--{{card.status}}" *ngIf="card.status">
-        <span aria-hidden="true">{{card.icon}}</span> {{card.statusLabel}}
+  <div class="grid" *ngIf="lista != undefined && !inlineProjects && (gridCards.length > 0 || dificuldade != 'any')">
+    <button type="button" *ngFor="let item of gridCards; trackBy: trackByIndex"
+            class="card" [class.is-today]="item.card.today" (click)="show(item.index)">
+      <span class="card__name">{{item.card.nome}}</span>
+      <span class="card__meta" *ngIf="item.card.meta">{{item.card.meta}}</span>
+      <span class="status status--{{item.card.status}}" *ngIf="item.card.status">
+        <span aria-hidden="true">{{item.card.icon}}</span> {{item.card.statusLabel}}
       </span>
     </button>
     <button type="button" class="card card--add" *ngIf="dificuldade != 'any'" (click)="add()">+ {{addLabel}}</button>
+  </div>
+
+  <div class="lane__label lane__label--next" *ngIf="grouped">
+    <span class="dot" style="background: var(--mym-extreme)" aria-hidden="true"></span>
+    <h3>Projetos</h3>
+    <span class="muted">· {{projectRows.length}}</span>
+  </div>
+  <div class="projects" *ngIf="lista != undefined && (inlineProjects || projectRows.length > 0)">
+    <article *ngFor="let row of projectRows; trackBy: trackByTask" class="project-row">
+      <button type="button" class="project-row__toggle" (click)="toggleProject(row.task)" [attr.aria-expanded]="openProject == row.task.idtask"
+              [attr.aria-label]="(openProject == row.task.idtask ? 'Recolher ' : 'Abrir ') + row.task.nome">
+        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" [class.is-open]="openProject == row.task.idtask"><path d="M9 6l6 6-6 6"></path></svg>
+      </button>
+      <div class="project-row__summary" *ngIf="openProject != row.task.idtask">
+        <span class="project-row__name">
+          <input #name [value]="row.task.nome" maxlength="12" size="1" spellcheck="false" aria-label="Nome do projeto"
+                 (input)="renameError = undefined" (change)="renameProject(row.task, name)"
+                 (keydown.enter)="name.blur()" (keydown.escape)="name.value = row.task.nome">
+          <!-- Gives the field the width of its text. -->
+          <span aria-hidden="true">{{name.value}}</span>
+        </span>
+        <button type="button" class="project-row__open" (click)="toggleProject(row.task)" tabindex="-1" aria-hidden="true">
+          <span class="card__meta">{{row.card.meta}}</span>
+          <span class="unsaved" *ngIf="hasUnsaved(row.task)">Não salvo</span>
+          <span class="status status--{{row.card.status}}"><span aria-hidden="true">{{row.card.icon}}</span> {{row.card.statusLabel}}</span>
+        </button>
+      </div>
+      <p class="project-row__error" role="alert" *ngIf="renameError == row.task.idtask && openProject != row.task.idtask">Não foi possível salvar o nome. Tente novamente.</p>
+      <button type="button" class="project-row__remove" *ngIf="openProject != row.task.idtask" (click)="removeProject(row.task)" [attr.aria-label]="'Excluir ' + row.task.nome">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 11v6M14 11v6"></path></svg>
+      </button>
+      <!-- Collapsing only hides the board, so what was typed is still there when it is opened again. -->
+      <app-task-project *ngIf="loadedProjects.has(row.task.idtask)" [hidden]="openProject != row.task.idtask" [taskId]="row.task.idtask" [nome]="row.task.nome"
+                        (submitClicked)="projectSaved(row.task.idtask, $event)"
+                        (cancelled)="openProject = undefined"></app-task-project>
+    </article>
+    <button type="button" class="project-add" *ngIf="inlineProjects" (click)="add()">+ {{addLabel}}</button>
   </div>
 </div>

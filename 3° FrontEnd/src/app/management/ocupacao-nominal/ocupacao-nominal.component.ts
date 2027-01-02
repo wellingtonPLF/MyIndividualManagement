@@ -15,6 +15,7 @@ import { ScreenWidthSize } from 'src/app/shared/enum/screenWidthSize';
 import { FuncShareService } from 'src/app/shared/utils/func-share.service';
 import { Store } from '@ngrx/store';
 import { Observable, Subject, Subscription, takeUntil } from 'rxjs';
+import { MensagemService } from 'src/app/shared/service/mensagem.service';
 import { trackByEntity } from 'src/app/shared/utils/track-by';
 import { DataService } from 'src/app/shared/service/data.service';
 import { RegistryStore } from 'src/app/shared/ngRx/registryStore';
@@ -52,7 +53,7 @@ export class OcupacaoNominalComponent implements OnInit, OnDestroy {
 
   constructor(private ocupacaoService: OcupacaoService, private registry: RegistryStore,
     private dialog: MatDialog, private classService: ClasseService, private fshare: FuncShareService, private dataService: DataService,
-    private templateService: TemplateService, private subareaService: SubareaService, private store: Store<any>) {
+    private templateService: TemplateService, private subareaService: SubareaService, private store: Store<any>, private mensagem: MensagemService) {
     this.ocupation$ = this.store.select('ocupationReducer');
     this.variable$ = this.store.select('leftSideReducer');
     this.fshare.getClickEvent().pipe(takeUntil(this.destroy$)).subscribe(
@@ -157,8 +158,10 @@ export class OcupacaoNominalComponent implements OnInit, OnDestroy {
           ocupation.nome = "Occupation";
           ocupation.subarea = this.subarea;
           this.ocupacaoService.inserir(ocupation).subscribe(
-            it => {
+            async it => {
               this.ocupacoes.push(it)
+              // Also in the store: edits inside of the new occupation are written there.
+              await this.registry.dispatcher('ocupation', [...this.ocupacoes]);
             }
           )
         },
@@ -177,34 +180,54 @@ export class OcupacaoNominalComponent implements OnInit, OnDestroy {
     }
   } 
 
+  /** While typing (`input`) it waits; on Enter or when leaving the field (`change`) it saves right away. */
   saveEdit(event: any, i: number) {
     clearTimeout(this.timeout);
-    var $this = this;
-    this.timeout = setTimeout(function () {
-      if (event.keyCode != 13) {
-        $this.execListing(event.target.value, i);
+    const field = event.target;
+    if (event.type == 'change') {
+      if (field.value == '') {
+        field.value = this.ocupacoes[i].classes[0].nome;
       }
-    }, 500);
+      this.execListing(field.value, i);
+    }
+    else {
+      this.timeout = setTimeout(() => this.execListing(field.value, i), 500);
+    }
   }
 
   execListing(value: string, index: number) {
-    if(value != ''){      
-      this.classService.pesquisarPorId(this.ocupacoes[index].classes[0].idclasse).subscribe(
+    if(value != '' && value != this.ocupacoes[index].classes[0].nome){
+      const ocupacao = this.ocupacoes[index];
+      const subareaKey = this.subareaKey;
+      // Another subarea may have been opened meanwhile: this list is not of that one.
+      const isCurrent = () => !this.destroy$.isStopped && this.subareaKey == subareaKey;
+      this.classService.pesquisarPorId(ocupacao.classes[0].idclasse).subscribe(
         {
-          next: async it => {
-          it.ocupacao = this.ocupacoes[index];
+          next: it => {
+          it.ocupacao = ocupacao;
           it.nome = value;
           this.classService.atualizar(it).subscribe(
-            _ => {}
+            _ => {
+              if (isCurrent()) {
+                this.replaceClasse(index, {...this.ocupacoes[index].classes[0], nome: value});
+              }
+            }
           )
         },
         error: async _ => {
-          const ocupations = JSON.parse(JSON.stringify(this.ocupacoes));
-          ocupations[index].classes[0].nome = value;
-          await this.registry.dispatcher('ocupation', [...ocupations]);
+          if (isCurrent()) {
+            this.replaceClasse(index, {...this.ocupacoes[index].classes[0], nome: value});
+            await this.registry.dispatcher('ocupation', [...this.ocupacoes]);
+          }
         }
       })
     }
+  }
+
+  /** Keeps the occupation with the same version of the class edited in its carousel. */
+  replaceClasse(index: number, classe: any): void {
+    const [, ...others] = this.ocupacoes[index].classes;
+    this.ocupacoes.splice(index, 1, {...this.ocupacoes[index], classes: [classe, ...others]});
   }
 
   removerOccupation(index: number): void{
@@ -214,16 +237,20 @@ export class OcupacaoNominalComponent implements OnInit, OnDestroy {
     });
       dialogRef.componentInstance.deleteClick.subscribe(
         _ =>{
-          this.ocupacaoService.remover(this.ocupacoes[index].idocupacao).subscribe(
-            {
-              next: async _ => {
-              this.ocupacoes.splice(index, 1)
-              await this.registry.dispatcher('ocupation', [...this.ocupacoes]);
-            },
-              error: async _ => {
-              this.ocupacoes.splice(index, 1)
-              await this.registry.dispatcher('ocupation', [...this.ocupacoes]);
-            } 
+          const id = this.ocupacoes[index].idocupacao;
+          const remove = async () => {
+            this.ocupacoes.splice(index, 1);
+            if (this.show != undefined && index <= this.show) {
+              // The open one was removed or moves one position up; the store must point to the same one.
+              this.show -= 1;
+              this.store.dispatch({type: 'ocupation', payload: { list: [...this.ocupacoes], position: this.show, local: true }})
+            }
+            await this.registry.dispatcher('ocupation', [...this.ocupacoes]);
+          };
+          this.ocupacaoService.remover(id).subscribe({
+            next: remove,
+            // Without an account the occupation only exists here.
+            error: _ => id ? this.mensagem.error('Não foi possível excluir a ocupação.') : remove()
           })
         })
     }
@@ -273,7 +300,7 @@ export class OcupacaoNominalComponent implements OnInit, OnDestroy {
     dialogRef.componentInstance.submitClicked.subscribe(
       async result => {
         const ocupations = JSON.parse(JSON.stringify(this.ocupacoes));
-        ocupations[index].classes = [result];
+        ocupations[index].classes.splice(0, 1, result);
         await this.registry.dispatcher('ocupation', [...ocupations]);
       }
     );

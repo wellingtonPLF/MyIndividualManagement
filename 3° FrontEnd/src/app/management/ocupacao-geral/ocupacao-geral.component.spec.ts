@@ -32,6 +32,7 @@ describe('OcupacaoGeralComponent', () => {
   let component: OcupacaoGeralComponent;
   let fixture: ComponentFixture<OcupacaoGeralComponent>;
   let store: { select: any, dispatch: jasmine.Spy };
+  let atualizar: jasmine.Spy;
   let registry: { dispatcher: jasmine.Spy };
 
   beforeEach(async () => {
@@ -43,6 +44,7 @@ describe('OcupacaoGeralComponent', () => {
     });
     const ocupation$ = new BehaviorSubject(state);
     store = { select: (name: string) => name == 'ocupationReducer' ? ocupation$ : of(false), dispatch: jasmine.createSpy() };
+    atualizar = jasmine.createSpy().and.returnValue(of(null));
     registry = { dispatcher: jasmine.createSpy().and.resolveTo() };
 
     await TestBed.configureTestingModule({
@@ -61,12 +63,29 @@ describe('OcupacaoGeralComponent', () => {
         { provide: TemplateService, useValue: {
           pesquisarPorId: () => of({ janela_c: { subareas: [{ ocupacoes: [ocupacao(1, [classe(1, [])])] }] } })
         } },
-        ...[MatDialog, OcupacaoService, SubareaService, DataService, ProjetoService].map(provide => ({ provide, useValue: {} }))
+        { provide: OcupacaoService, useValue: { atualizar, inserir: (item: any) => of({ ...item, idocupacao: 9 }) } },
+        ...[MatDialog, SubareaService, DataService, ProjetoService].map(provide => ({ provide, useValue: {} }))
       ]
     }).compileComponents();
     fixture = TestBed.createComponent(OcupacaoGeralComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+  });
+
+  it('saves the name on Enter or when leaving the field, and only when it changed', () => {
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('.occ__name');
+    input.value = 'Novo';
+    input.dispatchEvent(new Event('change'));
+    expect(atualizar.calls.mostRecent().args[0].nome).toBe('Novo');
+    expect(component.ocupacoes[0].nome).toBe('Novo');
+    input.dispatchEvent(new Event('change'));
+    expect(atualizar).toHaveBeenCalledTimes(1);
+  });
+
+  it('puts a new occupation in the store too', () => {
+    component.addOcupacao();
+    expect(registry.dispatcher.calls.mostRecent().args[0]).toBe('ocupation');
+    expect(registry.dispatcher.calls.mostRecent().args[1].length).toBe(3);
   });
 
   const sections = (): HTMLElement[] =>

@@ -6,11 +6,11 @@
 
   <ng-template #controls>
     <div class="timer__time">
-      <input [(ngModel)]="hours" type="number" min="0" max="23" aria-label="Horas" [disabled]="status == 'running'">
+      <input [(ngModel)]="hours" (ngModelChange)="edited()" type="number" min="0" max="23" aria-label="Horas" [disabled]="status == 'running'">
       <span aria-hidden="true">:</span>
-      <input [(ngModel)]="minutes" type="number" min="0" max="59" aria-label="Minutos" [disabled]="status == 'running'">
+      <input [(ngModel)]="minutes" (ngModelChange)="edited()" type="number" min="0" max="59" aria-label="Minutos" [disabled]="status == 'running'">
       <span aria-hidden="true">:</span>
-      <input [(ngModel)]="seconds" type="number" min="0" max="59" aria-label="Segundos" [disabled]="status == 'running'">
+      <input [(ngModel)]="seconds" (ngModelChange)="edited()" type="number" min="0" max="59" aria-label="Segundos" [disabled]="status == 'running'">
     </div>
     <button type="button" class="timer__btn" (click)="twentyFiveMinutes()" [disabled]="status == 'running'" aria-label="25 minutos">25</button>
     <button type="button" class="timer__btn" (click)="fiveMinutes()" [disabled]="status == 'running'" aria-label="5 minutos">5</button>

@@ -2,6 +2,9 @@
   <section class="panel">
     <div class="panel__head">
       <h2>Pendentes</h2>
+      <button type="button" class="refresh" [class.is-loading]="loading" [disabled]="loading" (click)="refresh()" title="Atualizar" aria-label="Atualizar pendentes">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-.6 4M20 4v7h-7"></path></svg>
+      </button>
       <span class="count count--warn">{{late.length}}</span>
     </div>
     <ul *ngIf="late.length; else noLate">
@@ -13,6 +16,9 @@
   <section class="panel">
     <div class="panel__head">
       <h2>Indefinidos</h2>
+      <button type="button" class="refresh" [class.is-loading]="loading" [disabled]="loading" (click)="refresh()" title="Atualizar" aria-label="Atualizar indefinidos">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-.6 4M20 4v7h-7"></path></svg>
+      </button>
       <span class="count">{{undated.length}}</span>
     </div>
     <ul *ngIf="undated.length; else noUndated">
@@ -20,4 +26,5 @@
     </ul>
     <ng-template #noUndated><p class="empty">Todas as tarefas têm data.</p></ng-template>
   </section>
+  <p class="error" role="alert" *ngIf="error">Não foi possível atualizar. Tente novamente.</p>
 </aside>

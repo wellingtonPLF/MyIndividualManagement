@@ -12,6 +12,7 @@ import { DataService } from 'src/app/shared/service/data.service';
 import { Store } from '@ngrx/store';
 import { RegistryStore } from 'src/app/shared/ngRx/registryStore';
 import { Observable, Subscription } from 'rxjs';
+import { MensagemService } from 'src/app/shared/service/mensagem.service';
 import { trackByEntity } from 'src/app/shared/utils/track-by';
 
 @Component({
@@ -31,7 +32,7 @@ export class AtividadeComponent implements OnInit {
   readonly trackByEntity = trackByEntity;
 
   constructor(private dataService: DataService, private templateService: TemplateService, private store: Store<any>,
-    private atividadeService: AtividadeService, public dialog: MatDialog) {
+    private atividadeService: AtividadeService, public dialog: MatDialog, private mensagem: MensagemService) {
       this.activity$ = this.store.select('activityReducer');
   }
 
@@ -79,7 +80,9 @@ export class AtividadeComponent implements OnInit {
             atv.usuario = this.usuario;
             this.atividadeService.inserir(atv).subscribe(
               it => {
-                this.atividades.push(it)                
+                this.atividades.push(it)
+                // Also in the store: the next edit rebuilds this list from it.
+                this.store.dispatch({type: 'activity', payload: { list: [...this.atividades], local: true }})
               }
             )
           },
@@ -130,25 +133,20 @@ export class AtividadeComponent implements OnInit {
 
       dialogRef.componentInstance.deleteClick.subscribe(
         _ => {
-          if (this.index == index){
-            this.index = index - 1;
-          }
-          else if (index < this.index) {
-            // The selected activity moves one position up after the removal.
-            this.index -= 1;
-          }
-          this.atividadeService.remover(this.atividades[index].idatividade).subscribe(
-            {
-              next: _ => {
-                this.atividades.splice(index, 1)
-                this.store.dispatch({type: 'activity', payload: { position: this.index, list: [...this.atividades] }})
-              },
-              error: _ => { 
-                this.atividades.splice(index, 1)
-                this.store.dispatch({type: 'activity', payload: { position: this.index, list: [...this.atividades] }})
-              }
+          const id = this.atividades[index].idatividade;
+          const remove = () => {
+            if (index <= this.index) {
+              // The selected one was removed or moves one position up.
+              this.index -= 1;
             }
-          )
+            this.atividades.splice(index, 1)
+            this.store.dispatch({type: 'activity', payload: { position: this.index, list: [...this.atividades] }})
+          };
+          this.atividadeService.remover(id).subscribe({
+            next: remove,
+            // Without an account the activity only exists here.
+            error: _ => id ? this.mensagem.error('Não foi possível excluir a atividade.') : remove()
+          })
         }
       );
     }

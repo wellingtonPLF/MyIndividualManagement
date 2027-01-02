@@ -6,16 +6,18 @@
 .toolbar__end { display: flex; align-items: center; }
 
 .tabs-wrap { position: relative; flex: 1 1 0; min-width: 0; }
-.tabs { display: flex; width: fit-content; max-width: 100%; box-sizing: border-box; gap: 6px; padding: 4px; border-radius: 12px; background: #E9ECF0; }
+.tabs { display: flex; width: fit-content; max-width: 100%; box-sizing: border-box; gap: 6px; padding: 4px; border-radius: 12px; background: #DCE8F4; }
 // Same sizes as a tab: 22px of padding + 32px of its menu, always with the (wider) active font.
 .measure { position: absolute; width: 0; height: 0; overflow: hidden; visibility: hidden; }
 .measure__row { display: flex; width: max-content; }
 .measure__tab { padding: 0 38px 0 16px; font: 600 15px var(--mym-font); white-space: nowrap; }
 .tab { flex-shrink: 0; display: flex; align-items: center; border-radius: 9px;
-  &.is-active { background: var(--mym-surface); box-shadow: 0 1px 2px rgba(17,24,39,0.12);
-    .tab__btn { color: var(--mym-ink); font-weight: 600; } } }
+  &.is-active { background: var(--mym-accent); box-shadow: 0 1px 2px rgba(11,37,69,0.12);
+    .tab__btn { color: #FFFFFF; font-weight: 600; }
+    .tab__menu, .tab__menu:hover { color: #FFFFFF; } } }
 .tab--more { flex-shrink: 1; min-width: 0; max-width: 130px; }
-.tab.cdk-drag-preview { background: var(--mym-surface); box-shadow: 0 8px 20px -6px rgba(17,24,39,0.35); }
+.tab.cdk-drag-preview:not(.is-active) { background: var(--mym-surface); }
+.tab.cdk-drag-preview { box-shadow: 0 8px 20px -6px rgba(11,37,69,0.35); }
 .cdk-drag-placeholder { opacity: 0.35; }
 @media (prefers-reduced-motion: no-preference) {
   .cdk-drag-animating, .tabs.cdk-drop-list-dragging .tab:not(.cdk-drag-placeholder) { transition: transform 0.18s ease; }
@@ -32,8 +34,8 @@
 .tab__menu { width: 32px; height: 40px; border: none; background: transparent; color: var(--mym-subtle); cursor: pointer; border-radius: 8px;
   display: flex; align-items: center; justify-content: center;
   &:hover { color: var(--mym-ink); } }
-.tab-add { flex: 0 0 40px; width: 40px; min-height: 40px; border: none; background: transparent; border-radius: 9px; font-size: 18px; color: var(--mym-muted); cursor: pointer;
-  &:hover { background: var(--mym-surface); color: var(--mym-ink); } }
+.tab-add { flex: 0 0 40px; width: 40px; min-height: 40px; border: none; background: transparent; border-radius: 9px; font-size: 18px; color: var(--mym-accent); cursor: pointer;
+  &:hover { background: var(--mym-surface); color: var(--mym-accent-strong); } }
 .no-caret::after { display: none !important; }
 
 .subbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;

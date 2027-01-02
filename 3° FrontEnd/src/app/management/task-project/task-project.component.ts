@@ -4,42 +4,37 @@ import {MAT_DIALOG_DATA, MatDialog, MatDialogRef} from "@angular/material/dialog
 import {Subscription, filter, switchMap} from "rxjs";
 import {RemovalScreenDialogComponent} from "../removal-screen-dialog/removal-screen-dialog.component";
 import {ProjetoService} from "../../shared/service/projeto.service";
+import {Coluna} from "../../shared/model/coluna";
 import {Projeto} from "../../shared/model/projeto";
 
-type ColumnKey = 'planning' | 'fazer' | 'analise' | 'pendencia' | 'impedimentos' | 'bugs' | 'melhorias';
-
 export interface BoardItem {
+  iditem?: number;
   text: string;
 }
 
 export interface BoardColumn {
-  key: ColumnKey;
-  title: string;
-  color: string;
+  idcoluna?: number | null;
+  nome: string;
+  cor: string;
   items: Array<BoardItem>;
   draft: string;
 }
 
-const COLUMNS: Array<{ key: ColumnKey, title: string, color: string }> = [
-  { key: 'planning', title: 'Planejamento', color: '#1D5FD6' },
-  { key: 'fazer', title: 'A Fazer', color: '#7A3EB8' },
-  { key: 'analise', title: 'Análise', color: '#0F7B5F' },
-  { key: 'pendencia', title: 'Pendências', color: '#A16207' },
-  { key: 'impedimentos', title: 'Impedimentos', color: '#B4540E' },
-  { key: 'bugs', title: 'Bugs', color: '#B42318' },
-  { key: 'melhorias', title: 'Melhorias', color: '#0E7490' }
-];
-
-const FILTERS: Array<{ key: ColumnKey, label: string }> = [
-  { key: 'bugs', label: 'Bugs' },
-  { key: 'melhorias', label: 'Melhorias' },
-  { key: 'pendencia', label: 'Pendências' },
-  { key: 'impedimentos', label: 'Impedidos' }
+const COLORS: Array<{ value: string, label: string }> = [
+  { value: '#0067B8', label: 'Azul' },
+  { value: '#7A3EB8', label: 'Roxo' },
+  { value: '#BE185D', label: 'Rosa' },
+  { value: '#B42318', label: 'Vermelho' },
+  { value: '#B4540E', label: 'Laranja' },
+  { value: '#A16207', label: 'Amarelo' },
+  { value: '#15803D', label: 'Verde' },
+  { value: '#0F7B5F', label: 'Verde-água' },
+  { value: '#0E7490', label: 'Ciano' },
+  { value: '#475569', label: 'Cinza' }
 ];
 
 /**
- * Board of an "extreme" (project) task. Each column is one text field of the task, with one item
- * per line, so texts written before the board existed are still readable.
+ * Board of an "extreme" (project) task. Its columns belong to the project and can be changed here.
  *
  * It is shown inside the occupation (with `taskId`) or in a dialog (from the task lists).
  */
@@ -58,11 +53,16 @@ export class TaskProjectComponent implements OnInit, OnDestroy {
   loadError = false;
   saveError = false;
   saving = false;
-  readonly filters = FILTERS;
+  readonly colors = COLORS;
   // Only this column is shown; undefined shows the whole board.
-  filter?: ColumnKey;
+  filter?: BoardColumn;
+  // Column whose name, color and position are being changed, and how it was before.
+  editingColumn?: BoardColumn;
+  private previous = { nome: '', cor: '' };
   readonly dragDelay = { touch: 200, mouse: 0 };
   @Input() taskId?: number;
+  // Embedded only: the name is changed in the row of the occupation, not here.
+  @Input() nome?: string;
   // Embedded only: the changes were discarded and the board can be collapsed.
   @Output() cancelled = new EventEmitter<void>();
   @Output() submitClicked = new EventEmitter<any>();
@@ -75,6 +75,11 @@ export class TaskProjectComponent implements OnInit, OnDestroy {
 
   @ViewChild('editInput') set editInput(input: ElementRef<HTMLInputElement> | undefined) {
     input?.nativeElement.focus();
+  }
+
+  @ViewChild('columnInput') set columnInput(input: ElementRef<HTMLInputElement> | undefined) {
+    input?.nativeElement.focus();
+    input?.nativeElement.select();
   }
 
   constructor(private taskService: ProjetoService, private dialog: MatDialog,
@@ -94,16 +99,16 @@ export class TaskProjectComponent implements OnInit, OnDestroy {
     return this.dialogRef == null;
   }
 
+  get title(): string {
+    return (this.embedded ? this.nome : undefined) ?? this.task.nome ?? '';
+  }
+
   get totalItems(): number {
     return this.columns.reduce((total, column) => total + column.items.length, 0);
   }
 
-  countItems(key: ColumnKey): number {
-    return this.columns.find(column => column.key == key)?.items.length ?? 0;
-  }
-
-  toggleFilter(key: ColumnKey): void {
-    this.filter = this.filter == key ? undefined : key;
+  toggleFilter(column: BoardColumn): void {
+    this.filter = this.filter === column ? undefined : column;
   }
 
   get dirty(): boolean {
@@ -126,11 +131,20 @@ export class TaskProjectComponent implements OnInit, OnDestroy {
     this.loadError = false;
     this.taskService.pesquisarPorId(this.taskId ?? this.data?.datakey).subscribe({
       next: it => {
+        const colunas = it.colunas;
+        if (colunas == undefined) {
+          // A server without the columns: an empty board here would look like lost data.
+          this.loadError = true;
+          return;
+        }
         this.task = it;
         this.tempo = it.data != null ? it.data.toString() : '';
         this.information = it.information ?? '';
-        this.columns = COLUMNS.map(column => ({
-          ...column, draft: '', items: this.parse(it[column.key]).map(text => ({ text }))
+        this.filter = undefined;
+        this.editingColumn = undefined;
+        this.columns = colunas.map(coluna => ({
+          idcoluna: coluna.idcoluna, nome: coluna.nome, cor: coluna.cor, draft: '',
+          items: coluna.itens.map(item => ({ iditem: item.iditem, text: item.texto }))
         }));
         this.initial = this.snapshot();
       },
@@ -144,6 +158,70 @@ export class TaskProjectComponent implements OnInit, OnDestroy {
     // Another subarea / window was opened: there is no chance to ask, so save instead of losing it.
     if (this.embedded && this.dirty && !this.saving) {
       this.updateTask();
+    }
+  }
+
+  // ---- Columns -------------------------------------------------------------------------------------
+
+  addColumn(): void {
+    this.closeColumn();
+    const unused = COLORS.find(color => this.columns.every(column => column.cor != color.value));
+    const column: BoardColumn = { nome: '', cor: (unused ?? COLORS[0]).value, items: [], draft: '' };
+    this.columns.push(column);
+    this.editColumn(column);
+  }
+
+  editColumn(column: BoardColumn): void {
+    this.closeColumn();
+    this.previous = { nome: column.nome, cor: column.cor };
+    this.editingColumn = column;
+  }
+
+  /** Without a name, a new column is given up and an old one gets its name back. */
+  closeColumn(keep = true): void {
+    const column = this.editingColumn;
+    if (column == undefined) {
+      return;
+    }
+    this.editingColumn = undefined;
+    column.nome = column.nome.trim();
+    if (!keep) {
+      column.cor = this.previous.cor;
+    }
+    if (keep && column.nome != '') {
+      return;
+    }
+    if (this.previous.nome == '' && column.items.length == 0 && column.draft.trim() == '') {
+      this.dropColumn(column);
+    }
+    else {
+      column.nome = this.previous.nome || 'Nova coluna';
+    }
+  }
+
+  cancelColumn(event: Event): void {
+    event.preventDefault();
+    this.closeColumn(false);
+  }
+
+  shiftColumn(column: BoardColumn, step: number): void {
+    const index = this.columns.indexOf(column);
+    moveItemInArray(this.columns, index, index + step);
+  }
+
+  removeColumn(column: BoardColumn): void {
+    const total = column.items.length;
+    if (total > 0 && !window.confirm(`Excluir a coluna "${column.nome}" e ${total == 1 ? 'o item dela' : `os ${total} itens dela`}?`)) {
+      return;
+    }
+    this.editingColumn = undefined;
+    this.dropColumn(column);
+  }
+
+  private dropColumn(column: BoardColumn): void {
+    this.columns = this.columns.filter(it => it !== column);
+    if (this.filter === column) {
+      this.filter = undefined;
     }
   }
 
@@ -211,10 +289,9 @@ export class TaskProjectComponent implements OnInit, OnDestroy {
   }
 
   /** Same result as dragging, for keyboard and touch users. */
-  moveItem(column: BoardColumn, item: BoardItem, key: string): void {
-    const target = this.columns.find(it => it.key == key);
+  moveItem(column: BoardColumn, item: BoardItem, target: BoardColumn): void {
     this.finishEdit();
-    if (target != undefined && column.items.includes(item)) {
+    if (column.items.includes(item)) {
       transferArrayItem(column.items, target.items, column.items.indexOf(item), target.items.length);
     }
   }
@@ -233,14 +310,20 @@ export class TaskProjectComponent implements OnInit, OnDestroy {
   // ---- Task ----------------------------------------------------------------------------------------
 
   updateTask(): void {
-    if (this.saving || !this.task.nome?.trim()) {
+    if (this.saving || !this.title.trim()) {
       return;
     }
     this.finishEdit();
+    this.closeColumn();
     // An item typed but not yet confirmed with Enter must not be lost.
     this.columns.forEach(column => this.addItem(column));
-    const task: any = { ...this.task, nome: this.task.nome.trim(), information: this.information };
-    this.columns.forEach(column => task[column.key] = this.serialize(column));
+    const task: any = { ...this.task, nome: this.title.trim(), information: this.information };
+    // What was sent, in case the board changes before the answer.
+    const board = this.columns.map(column => ({ column, items: [...column.items] }));
+    task.colunas = board.map(({ column, items }): Coluna => ({
+      idcoluna: column.idcoluna, nome: column.nome, cor: column.cor,
+      itens: items.map(item => ({ iditem: item.iditem, texto: item.text }))
+    }));
     task.data = null;
     if (this.tempo) {
       const [year, month, day] = this.tempo.split('-').map(Number);
@@ -255,7 +338,12 @@ export class TaskProjectComponent implements OnInit, OnDestroy {
     ).subscribe({
       next: result => {
         this.saving = false;
-        this.columns.forEach(column => this.task[column.key] = task[column.key]);
+        // The answer has the same order; the next save must not create the new ones again.
+        board.forEach(({ column, items }, index) => {
+          const saved = result.colunas?.[index];
+          column.idcoluna = saved?.idcoluna ?? column.idcoluna;
+          items.forEach((item, position) => item.iditem = saved?.itens[position]?.iditem ?? item.iditem);
+        });
         this.initial = sent;
         this.submitClicked.emit(result);
         this.dialogRef?.close();
@@ -303,20 +391,14 @@ export class TaskProjectComponent implements OnInit, OnDestroy {
     })
   }
 
+  /** Lines of a typed or pasted text. */
   private parse(text: string | null | undefined): Array<string> {
     return (text ?? '').split(/\r?\n/).map(line => line.trim()).filter(line => line != '');
-  }
-
-  /** An untouched column keeps its original text (blank lines, indentation). */
-  private serialize(column: BoardColumn): string {
-    const original = this.task[column.key];
-    const text = column.items.map(item => item.text).join('\n');
-    return this.parse(original).join('\n') == text ? original : text;
   }
 
   private snapshot(): string {
     return JSON.stringify([this.task.nome, this.task.etiqueta, this.tempo, this.information,
       this.editing != undefined && this.editing.text != this.editText,
-      this.columns.map(column => [column.draft, column.items])]);
+      this.columns.map(column => [column.nome, column.cor, column.draft, column.items.map(item => item.text)])]);
   }
 }

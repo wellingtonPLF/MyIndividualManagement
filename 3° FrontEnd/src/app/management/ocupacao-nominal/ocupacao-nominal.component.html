@@ -6,9 +6,9 @@
                 [attr.aria-label]="(show == i ? 'Recolher ' : 'Abrir ') + ocupacao.classes[0].nome">
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" [class.is-open]="show == i"><path d="M9 6l6 6-6 6"></path></svg>
         </button>
-        <input class="occ__name" [ngModel]="ocupacao.classes[0].nome" maxlength="16" (keyup)="saveEdit($event, i)"
+        <input class="occ__name" [ngModel]="ocupacao.classes[0].nome" maxlength="16" (input)="saveEdit($event, i)" (change)="saveEdit($event, i)"
                spellcheck="false" [attr.aria-label]="'Nome da ocupação ' + (i + 1)">
-        <span class="badge">{{ocupacao.classes[0].padrao}}</span>
+        <span class="badge" [attr.data-level]="ocupacao.classes[0].padrao">{{ocupacao.classes[0].padrao}}</span>
       </div>
       <div class="occ__actions">
         <button type="button" class="mym-icon-btn" (click)="getInfo(i)" aria-label="Informações da classe">
@@ -21,7 +21,8 @@
     </header>
     <div class="occ__body" [hidden]="show != i">
       <app-carousel *ngFor="let lane of lanes" [qntItens]="qntItens" [dificuldade]="lane"
-                    [objeto]="ocupacao.classes[0]" [subareaTipo]="subarea.tipo"></app-carousel>
+                    [objeto]="ocupacao.classes[0]" [classes]="ocupacao.classes" [subareaTipo]="subarea.tipo"
+                    (objetoChange)="replaceClasse(i, $event)"></app-carousel>
     </div>
   </article>
   <button type="button" class="add-occ" *ngIf="ocupacoes && ocupacoes.length < ocupations_limit" (click)="addOccupation()">+ Nova ocupação</button>

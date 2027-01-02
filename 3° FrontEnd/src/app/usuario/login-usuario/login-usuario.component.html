@@ -1,39 +1,46 @@
-<link href="//maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css" rel="stylesheet" id="bootstrap-css">
-<script src="//maxcdn.bootstrapcdn.com/bootstrap/4.0.0/js/bootstrap.min.js"></script>
-<script src="//cdnjs.cloudflare.com/ajax/libs/jquery/3.2.1/jquery.min.js"></script>
+<div class="auth">
+  <a routerLink="/" class="brand" aria-label="MyM, início">
+    <span class="brand__mark">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 10-10"></path></svg>
+    </span>
+    <span class="brand__name">MyM</span>
+  </a>
 
-<div class="authentication">
-  <div class="containerAuth">
-    <h3>Login</h3>
-    <div class="inputAuth">
-      <label class="text-info">Username:</label>
-      <input (keyup.enter)="onEnter()" [(ngModel)]="auth.username">
-      <label class="text-info">Password:</label>
-      <div class="password">
-        <input (keyup.enter)="onEnter()" [type]="password" [(ngModel)]="auth.password" autocomplete="new-password">
-        <div (click)="showpassword()">
-          <i [attr.aria-hidden]="'false'" [ngClass]="{'fas fa-eye': !show, 'far fa-eye-slash': show}"></i>
+  <main class="mym-card auth__card">
+    <h1>Entrar</h1>
+    <p class="auth__lead">Acesse seu espaço e continue de onde parou.</p>
+
+    <form class="auth__form" (ngSubmit)="validateUser()">
+      <div class="mym-field">
+        <label for="username">Usuário</label>
+        <input id="username" name="username" [(ngModel)]="auth.username" autocomplete="username" autocapitalize="none" spellcheck="false">
+      </div>
+      <div class="mym-field">
+        <label for="password">Senha</label>
+        <div class="secret">
+          <input id="password" name="password" [type]="password" [(ngModel)]="auth.password" autocomplete="current-password">
+          <button type="button" class="mym-icon-btn" (click)="showpassword()" [attr.aria-label]="show ? 'Ocultar senha' : 'Mostrar senha'">
+            <i aria-hidden="true" [ngClass]="show ? 'far fa-eye-slash' : 'fas fa-eye'"></i>
+          </button>
         </div>
       </div>
-      <div [ngClass]="{'invalide': senhaInv,  'alreadyOn': signOn, 'incorrectPassw': !senhaInv}">
-        <b style="width: 100%">{{message}}</b>
-        <p style="text-align: end; font-weight: 700;">{{count}}</p>
+
+      <div class="invalid" role="alert" *ngIf="message">
+        <span>{{message}}</span>
+        <span class="invalid__count" *ngIf="count > 0" title="Tentativas">{{count}}</span>
       </div>
-    </div>
-    <div class="optionalAuth">
-      <div>
-        <b style="margin-left: 48px; cursor: default">Remember me</b>
-        <input style="margin: 7px 0px 0px 5px" type="checkbox" [(ngModel)]="check">
+
+      <label class="remember" for="remember">
+        <input id="remember" name="remember" type="checkbox" [(ngModel)]="check">
+        Lembrar de mim
+      </label>
+
+      <div class="auth__actions">
+        <button type="submit" class="mym-btn mym-btn--primary" [disabled]="loading">{{loading ? 'Entrando…' : 'Entrar'}}</button>
+        <button type="button" class="mym-btn mym-btn--ghost" routerLink="/">Cancelar</button>
       </div>
-      <div>
-        <a [routerLink]="['/cadastro']" class="registerHere">
-          <b>Register here</b>
-        </a>
-      </div>
-    </div>
-    <div class="buttonAuth">
-      <button mat-button (click)="validateUser()">Confirmar</button>
-      <button mat-button [routerLink]="['']">Cancelar</button>
-    </div>
-  </div>
+    </form>
+  </main>
+
+  <p class="auth__foot">Ainda não tem conta? <a routerLink="/cadastro">Criar conta</a></p>
 </div>

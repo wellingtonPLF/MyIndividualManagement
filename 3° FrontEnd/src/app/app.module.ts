@@ -17,10 +17,15 @@ import { StoreModule } from '@ngrx/store';
 import { reducers } from './shared/ngRx/store';
 import { CorsInterceptorService } from './interceptor/cors-interceptor.service';
 import { AuthInterceptor } from './shared/middleware/auth.interceptor';
+import { DataChangesInterceptor } from './interceptor/data-changes.interceptor';
+import { ExperienceInterceptor } from './interceptor/experience.interceptor';
 
 const interceptorProviders = [
+  // First: nothing else may send the request.
+  { provide: HTTP_INTERCEPTORS, useClass: ExperienceInterceptor, multi: true },
   { provide: HTTP_INTERCEPTORS, useClass: AuthInterceptor, multi: true },
-  { provide: HTTP_INTERCEPTORS, useClass: CorsInterceptorService, multi: true }
+  { provide: HTTP_INTERCEPTORS, useClass: CorsInterceptorService, multi: true },
+  { provide: HTTP_INTERCEPTORS, useClass: DataChangesInterceptor, multi: true }
 ];
 
 @NgModule({
